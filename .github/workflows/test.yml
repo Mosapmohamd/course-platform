@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Start the local Supabase
+        run: npx supabase start --exclude studio,imgproxy,logflare,vector,edge-runtime,supavisor
+      - run: npm run test:db
+      - name: Check that the database types are up to date
+        run: |
+          npm run types
+          git diff --exit-code lib/database.types.ts
