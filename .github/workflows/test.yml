@@ -2,6 +2,7 @@ name: Tests
 
 on:
   push:
+  pull_request:
 
 permissions:
   contents: read
@@ -19,7 +20,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run build
       - name: Start the local Supabase
         run: npx supabase start --exclude studio,imgproxy,logflare,vector,edge-runtime,supavisor
       - run: npm run test:db
@@ -27,3 +27,26 @@ jobs:
         run: |
           npm run types
           git diff --exit-code lib/database.types.ts
+      - name: Export local Supabase environment variables
+        run: |
+          STATUS_JSON=$(npx supabase status -o json)
+          API_URL=$(node -e "const s = JSON.parse(process.argv[1]); console.log(s.API_URL)" "$STATUS_JSON")
+          PUB_KEY=$(node -e "const s = JSON.parse(process.argv[1]); console.log(s.PUBLISHABLE_KEY || s.ANON_KEY)" "$STATUS_JSON")
+          SEC_KEY=$(node -e "const s = JSON.parse(process.argv[1]); console.log(s.SECRET_KEY || s.SERVICE_ROLE_KEY)" "$STATUS_JSON")
+          echo "::add-mask::$SEC_KEY"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUB_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$SEC_KEY" >> "$GITHUB_ENV"
+          echo "SITE_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright tests
+        run: npx playwright test
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
