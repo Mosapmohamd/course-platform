@@ -64,9 +64,15 @@ export function ResetForm({ tokenHash }: ResetFormProps) {
               value={password}
               onChange={setPassword}
               autoComplete="new-password"
-              placeholder={AR.fields.passwordPlaceholder}
+              describedBy="reset-password-hint"
               disabled={isPending || !tokenHash}
             />
+            <p
+              id="reset-password-hint"
+              className="text-xs text-muted-foreground"
+            >
+              {AR.fields.passwordHint}
+            </p>
           </div>
 
           <Button

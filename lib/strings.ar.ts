@@ -14,7 +14,7 @@ export const AR = {
     emailPlaceholder: "name@example.com",
     password: "الباسورد",
     newPassword: "الباسورد الجديد",
-    passwordPlaceholder: "8 حروف على الأقل",
+    passwordHint: "8 حروف على الأقل",
     showPassword: "إظهار الباسورد",
     hidePassword: "إخفاء الباسورد",
   },
@@ -48,11 +48,13 @@ export const AR = {
   courses: {
     heading: "كورساتي",
     empty: "لسه مش منضم لأي دفعة حالياً.",
+    loadError: "مقدرناش نحمل دفعاتك دلوقتي. حدّث الصفحة وجرب تاني.",
   },
   admin: {
     heading: "لوحة التحكم",
     resetCardTitle: "إنشاء رابط تغيير الباسورد",
-    resetCardDescription: "اكتب معرّف الطالب عشان تعمل له رابط تغيير باسورد صالح لمرة واحدة.",
+    resetCardDescription:
+      "اكتب معرّف الطالب عشان تعمل له رابط تغيير باسورد صالح لمرة واحدة.",
     studentIdLabel: "معرّف الطالب",
     studentIdPlaceholder: "00000000-0000-4000-8000-000000000000",
     generateResetLink: "إنشاء رابط تغيير الباسورد",
@@ -67,11 +69,14 @@ export const AR = {
   errors: {
     invalid_credentials: "الإيميل أو الباسورد غلط",
     email_taken: "الإيميل ده مسجل قبل كده. سجل دخول بيه عشان تنضم.",
+    account_created: "حسابك اتعمل. سجل دخول من هنا عشان تكمل الانضمام.",
     bad_code: "رابط الانضمام ده غير صحيح",
     joining_closed: "الانضمام للدفعة دي مقفول حالياً",
     removed: "تم استبعادك من الدفعة دي ولا يمكنك الانضمام مرة أخرى",
     password_too_short: "الباسورد لازم يكون 8 حروف على الأقل",
+    password_too_long: "الباسورد طويل جداً، الحد الأقصى 72 حرف",
     link_used: "رابط تغيير الباسورد ده منتهي أو اتستخدم قبل كده",
+    rate_limited: "فيه ناس كتير بتدخل دلوقتي. استنى دقيقة وجرب تاني.",
     forbidden: "مش مسموح لك بالعملية دي",
     invalid_input: "من فضلك راجع البيانات المكتوبة",
     unexpected: "حصل خطأ غير متوقع، جرب تاني",

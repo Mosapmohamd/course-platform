@@ -6,7 +6,7 @@ import { ResetLinkCard } from "./reset-link-card";
 export const instant = false;
 
 export default async function AdminPage() {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("/admin");
 
   return (
     <main className="flex-1">

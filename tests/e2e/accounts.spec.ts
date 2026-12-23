@@ -267,6 +267,11 @@ test.describe("Accounts, cohort join and password reset", () => {
     await studentPage.getByRole("button", { name: "تغيير الباسورد" }).click();
     await expect(studentPage.getByText("الباسورد لازم يكون 8 حروف على الأقل")).toBeVisible();
 
+    // 5b. Password over 72 UTF-8 bytes is refused and does NOT spend the link.
+    await studentPage.getByLabel("الباسورد الجديد").fill("a".repeat(73));
+    await studentPage.getByRole("button", { name: "تغيير الباسورد" }).click();
+    await expect(studentPage.getByText("الباسورد طويل جداً، الحد الأقصى 72 حرف")).toBeVisible();
+
     // 6. Valid 8+ char password succeeds.
     await studentPage.getByLabel("الباسورد الجديد").fill("newpass1234");
     await studentPage.getByRole("button", { name: "تغيير الباسورد" }).click();
@@ -286,8 +291,57 @@ test.describe("Accounts, cohort join and password reset", () => {
       studentPage.getByText("رابط تغيير الباسورد ده منتهي أو اتستخدم قبل كده")
     ).toBeVisible();
 
+    // 9. Choosing the current password again on a fresh reset link succeeds.
+    await adminPage.getByLabel("معرّف الطالب").fill(createdUser!.id);
+    await adminPage.getByRole("button", { name: "إنشاء رابط تغيير الباسورد" }).click();
+    const secondResetUrl = await adminPage.getByLabel("رابط تغيير الباسورد").inputValue();
+    expect(secondResetUrl).toContain("/reset?token_hash=");
+    expect(secondResetUrl).not.toBe(resetUrl);
+
+    await studentPage.goto(secondResetUrl);
+    await studentPage.getByLabel("الباسورد الجديد").fill("newpass1234");
+    await studentPage.getByRole("button", { name: "تغيير الباسورد" }).click();
+    await expect(studentPage).toHaveURL(/\/login\?reset=1/);
+
     await adminContext.close();
     await studentContext.close();
+  });
+
+  test("a signed-out visitor opening a protected page lands back on it after sign-in", async ({
+    page,
+  }) => {
+    await page.goto("/courses");
+    await expect(page).toHaveURL(/\/login\?next=%2Fcourses$/);
+
+    await page.getByLabel("الإيميل").fill("s1@example.com");
+    await page.getByLabel("الباسورد", { exact: true }).fill("password123");
+    await page.getByRole("button", { name: "دخول" }).click();
+
+    await expect(page).toHaveURL(/\/courses$/);
+    await expect(page.getByText("December Cohort")).toBeVisible();
+  });
+
+  test("password fields have no placeholder and show aria-describedby hint only on sign-up and reset", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    const loginPassword = page.getByLabel("الباسورد", { exact: true });
+    await expect(loginPassword).not.toHaveAttribute("placeholder");
+    await expect(page.getByText("8 حروف على الأقل")).toHaveCount(0);
+
+    await page.goto("/join/join-c1");
+    const joinPassword = page.getByLabel("الباسورد", { exact: true });
+    await expect(joinPassword).not.toHaveAttribute("placeholder");
+    const joinHintId = await joinPassword.getAttribute("aria-describedby");
+    expect(joinHintId).toBeTruthy();
+    await expect(page.locator(`#${joinHintId}`)).toHaveText("8 حروف على الأقل");
+
+    await page.goto("/reset?token_hash=sample");
+    const resetPassword = page.getByLabel("الباسورد الجديد");
+    await expect(resetPassword).not.toHaveAttribute("placeholder");
+    const resetHintId = await resetPassword.getAttribute("aria-describedby");
+    expect(resetHintId).toBeTruthy();
+    await expect(page.locator(`#${resetHintId}`)).toHaveText("8 حروف على الأقل");
   });
 
   test("createResetLink returns no link for another admin's student, an admin account, or a student caller", async ({

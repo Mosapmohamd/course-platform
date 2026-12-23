@@ -12,7 +12,7 @@ type PasswordInputProps = {
   value: string;
   onChange: (value: string) => void;
   autoComplete?: string;
-  placeholder?: string;
+  describedBy?: string;
   disabled?: boolean;
 };
 
@@ -22,7 +22,7 @@ export function PasswordInput({
   value,
   onChange,
   autoComplete,
-  placeholder,
+  describedBy,
   disabled,
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
@@ -37,7 +37,7 @@ export function PasswordInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
-        placeholder={placeholder}
+        aria-describedby={describedBy}
         disabled={disabled}
         className="pl-10 text-left"
       />

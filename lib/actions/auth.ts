@@ -3,15 +3,20 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import {
+  isPasswordTooLong,
+  isRateLimitError,
+  isSamePasswordError,
+  mapCreateUserError,
+  mapSignInError,
+  mapVerifyOtpError,
+} from "@/lib/auth-errors";
 import type { ActionResult, ErrorCode } from "@/lib/errors";
+import { safeNextPath } from "@/lib/safe-next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .email();
+const emailSchema = z.string().trim().toLowerCase().email();
 
 const signUpSchema = z.object({
   code: z.string().trim().min(1).max(128),
@@ -39,16 +44,6 @@ const resetPasswordSchema = z.object({
   password: z.string(),
 });
 
-function safeNextPath(next: string | undefined, role: "admin" | "student"): string {
-  const fallback = role === "admin" ? "/admin" : "/courses";
-  if (!next) return fallback;
-  if (!next.startsWith("/")) return fallback;
-  if (next.includes("//")) return fallback;
-  if (next.includes("\\")) return fallback;
-  if (/[\u0000-\u001f\u007f]/.test(next)) return fallback;
-  return next;
-}
-
 function mapJoinError(message: string | undefined): ErrorCode {
   switch (message) {
     case "bad_code":
@@ -62,14 +57,6 @@ function mapJoinError(message: string | undefined): ErrorCode {
   }
 }
 
-function isEmailTakenError(error: { code?: string; message?: string }): boolean {
-  if (error.code === "email_exists" || error.code === "user_already_exists") {
-    return true;
-  }
-  const msg = (error.message || "").toLowerCase();
-  return msg.includes("already been registered") || msg.includes("already exists");
-}
-
 export async function signUpAndJoin(
   code: string,
   form: { fullName: string; email: string; password: string }
@@ -81,6 +68,10 @@ export async function signUpAndJoin(
 
   if (parsed.data.password.length < 8) {
     return { ok: false, error: "password_too_short" };
+  }
+
+  if (isPasswordTooLong(parsed.data.password)) {
+    return { ok: false, error: "password_too_long" };
   }
 
   const admin = createAdminClient();
@@ -111,11 +102,11 @@ export async function signUpAndJoin(
   });
 
   if (createError) {
-    if (isEmailTakenError(createError)) {
-      return { ok: false, error: "email_taken" };
+    const mapped = mapCreateUserError(createError);
+    if (mapped === "unexpected") {
+      console.error("signUpAndJoin: failed to create user", createError.code);
     }
-    console.error("signUpAndJoin: failed to create user", createError.code);
-    return { ok: false, error: "unexpected" };
+    return { ok: false, error: mapped };
   }
 
   const supabase = await createClient();
@@ -125,8 +116,11 @@ export async function signUpAndJoin(
   });
 
   if (signInError) {
+    if (isRateLimitError(signInError)) {
+      return { ok: false, error: "rate_limited" };
+    }
     console.error("signUpAndJoin: sign-in after create failed", signInError.code);
-    return { ok: false, error: "unexpected" };
+    return { ok: false, error: "account_created" };
   }
 
   const { data: cohortId, error: joinError } = await supabase.rpc("join_cohort", {
@@ -160,7 +154,11 @@ export async function signInAndJoin(
   });
 
   if (signInError) {
-    return { ok: false, error: "invalid_credentials" };
+    const mapped = mapSignInError(signInError);
+    if (mapped === "unexpected") {
+      console.error("signInAndJoin: sign-in failed", signInError.code);
+    }
+    return { ok: false, error: mapped };
   }
 
   const { data: cohortId, error: joinError } = await supabase.rpc("join_cohort", {
@@ -194,7 +192,11 @@ export async function signIn(
   });
 
   if (signInError || !authData.user) {
-    return { ok: false, error: "invalid_credentials" };
+    const mapped = signInError ? mapSignInError(signInError) : "unexpected";
+    if (mapped === "unexpected") {
+      console.error("signIn: sign-in failed", signInError?.code);
+    }
+    return { ok: false, error: mapped };
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -249,6 +251,13 @@ export async function createResetLink(
     return { ok: false, error: "forbidden" };
   }
 
+  const rawSiteUrl = process.env.SITE_URL?.trim();
+  if (!rawSiteUrl && process.env.NODE_ENV === "production") {
+    console.error("createResetLink: SITE_URL is missing in production");
+    return { ok: false, error: "unexpected" };
+  }
+  const siteUrl = (rawSiteUrl || "http://127.0.0.1:3000").replace(/\/+$/, "");
+
   const admin = createAdminClient();
   const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
     type: "recovery",
@@ -261,7 +270,6 @@ export async function createResetLink(
     return { ok: false, error: "unexpected" };
   }
 
-  const siteUrl = (process.env.SITE_URL || "http://127.0.0.1:3000").replace(/\/+$/, "");
   const url = `${siteUrl}/reset?token_hash=${encodeURIComponent(tokenHash)}`;
 
   return { ok: true, data: { url } };
@@ -281,6 +289,10 @@ export async function resetPassword(
     return { ok: false, error: "password_too_short" };
   }
 
+  if (isPasswordTooLong(parsed.data.password)) {
+    return { ok: false, error: "password_too_long" };
+  }
+
   const supabase = await createClient();
   const { error: verifyError } = await supabase.auth.verifyOtp({
     token_hash: parsed.data.tokenHash,
@@ -288,14 +300,22 @@ export async function resetPassword(
   });
 
   if (verifyError) {
-    return { ok: false, error: "link_used" };
+    const mapped = mapVerifyOtpError(verifyError);
+    if (mapped === "unexpected") {
+      console.error("resetPassword: verifyOtp failed", verifyError.code);
+    }
+    return { ok: false, error: mapped };
   }
 
   const { error: updateError } = await supabase.auth.updateUser({
     password: parsed.data.password,
   });
 
-  if (updateError) {
+  if (updateError && !isSamePasswordError(updateError)) {
+    await supabase.auth.signOut();
+    if (isRateLimitError(updateError)) {
+      return { ok: false, error: "rate_limited" };
+    }
     console.error("resetPassword: failed to update password", updateError.code);
     return { ok: false, error: "unexpected" };
   }

@@ -83,7 +83,6 @@ export function LoginForm({ next, resetSuccess }: LoginFormProps) {
               value={password}
               onChange={setPassword}
               autoComplete="current-password"
-              placeholder={AR.fields.passwordPlaceholder}
               disabled={isPending}
             />
           </div>

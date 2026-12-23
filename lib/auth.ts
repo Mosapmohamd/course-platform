@@ -36,16 +36,19 @@ export async function getOptionalUser(): Promise<CurrentUser | null> {
   };
 }
 
-export async function requireUser(): Promise<CurrentUser> {
+export async function requireUser(next?: string): Promise<CurrentUser> {
   const user = await getOptionalUser();
   if (!user) {
-    redirect("/login");
+    const loginUrl = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+    redirect(loginUrl);
   }
   return user;
 }
 
-export async function requireAdmin(): Promise<{ id: string; fullName: string }> {
-  const user = await requireUser();
+export async function requireAdmin(
+  next?: string
+): Promise<{ id: string; fullName: string }> {
+  const user = await requireUser(next);
   if (user.role !== "admin") {
     notFound();
   }

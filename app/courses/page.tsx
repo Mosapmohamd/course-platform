@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireUser } from "@/lib/auth";
@@ -6,12 +7,16 @@ import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 
 async function CoursesContent() {
-  const user = await requireUser();
+  const user = await requireUser("/courses");
   const supabase = await createClient();
-  const { data: cohorts } = await supabase
+  const { data: cohorts, error } = await supabase
     .from("cohorts")
     .select("id, name")
     .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("CoursesPage: failed to load cohorts", error.code);
+  }
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-6 px-4 py-8">
@@ -23,7 +28,11 @@ async function CoursesContent() {
         <SignOutButton />
       </header>
 
-      {cohorts && cohorts.length > 0 ? (
+      {error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{AR.courses.loadError}</AlertDescription>
+        </Alert>
+      ) : cohorts && cohorts.length > 0 ? (
         <ul className="space-y-3">
           {cohorts.map((cohort) => (
             <li key={cohort.id}>

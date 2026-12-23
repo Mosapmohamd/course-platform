@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test:unit
       - name: Start the local Supabase
         run: npx supabase start --exclude studio,imgproxy,logflare,vector,edge-runtime,supavisor
       - run: npm run test:db

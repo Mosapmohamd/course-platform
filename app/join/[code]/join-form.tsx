@@ -72,17 +72,18 @@ export function JoinForm({ code }: JoinFormProps) {
           <Alert variant="destructive">
             <AlertDescription className="space-y-2">
               <p>{AR.errors[error]}</p>
-              {error === "email_taken" && mode === "signup" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => switchMode("signin")}
-                >
-                  {AR.join.switchWithExistingEmail}
-                </Button>
-              )}
+              {(error === "email_taken" || error === "account_created") &&
+                mode === "signup" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => switchMode("signin")}
+                  >
+                    {AR.join.switchWithExistingEmail}
+                  </Button>
+                )}
             </AlertDescription>
           </Alert>
         )}
@@ -128,9 +129,17 @@ export function JoinForm({ code }: JoinFormProps) {
               value={password}
               onChange={setPassword}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              placeholder={AR.fields.passwordPlaceholder}
+              describedBy={mode === "signup" ? "join-password-hint" : undefined}
               disabled={isPending}
             />
+            {mode === "signup" && (
+              <p
+                id="join-password-hint"
+                className="text-xs text-muted-foreground"
+              >
+                {AR.fields.passwordHint}
+              </p>
+            )}
           </div>
 
           <Button type="submit" className="w-full" disabled={isPending}>
