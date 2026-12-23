@@ -551,7 +551,12 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      join_cohort: { Args: { p_code: string }; Returns: string };
+      mark_attendance: { Args: { p_code: string; p_session_id: string }; Returns: string };
+      submit_work: {
+        Args: { p_body: string; p_files: Json; p_session_activity_id: string };
+        Returns: string;
+      };
     };
     Enums: {
       [_ in never]: never;
