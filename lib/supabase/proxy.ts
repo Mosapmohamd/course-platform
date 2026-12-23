@@ -32,9 +32,32 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Refresh the session via getClaims() (never getSession()).
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
 
-  if (request.nextUrl.pathname === "/reset") {
+  const pathname = request.nextUrl.pathname;
+  if (
+    (pathname === "/admin" || pathname.startsWith("/admin/")) &&
+    data?.claims?.sub
+  ) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", data.claims.sub)
+      .maybeSingle();
+
+    if (profile?.role !== "admin") {
+      const notFoundResponse = NextResponse.rewrite(
+        new URL("/not-found", request.url),
+        { status: 404 }
+      );
+      supabaseResponse.cookies.getAll().forEach((cookie) => {
+        notFoundResponse.cookies.set(cookie);
+      });
+      return notFoundResponse;
+    }
+  }
+
+  if (pathname === "/reset") {
     supabaseResponse.headers.set("Referrer-Policy", "no-referrer");
   }
 
