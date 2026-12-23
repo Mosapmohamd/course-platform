@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test:db": "supabase test db",
-    "types": "supabase gen types typescript > lib/database.types.ts && oxfmt lib/database.types.ts"
+    "types": "supabase gen types typescript --schema public > lib/database.types.ts && oxfmt lib/database.types.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
