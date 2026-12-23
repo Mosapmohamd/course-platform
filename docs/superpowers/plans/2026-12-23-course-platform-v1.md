@@ -253,7 +253,7 @@ Run `npx supabase db reset`, then `npx supabase test db`.
 - `can_read_material` is true for the course owner. For a student it needs a session for that lesson in an active cohort of theirs, and a visibility of `always`, or `after_session` once `ends_at` has passed.
 - Grants for `authenticated`: read on every table; write on tables the admin edits, limited to owners by policy. No direct write on `submissions` and `submission_files`. Update on `profiles` covers the `full_name` column only.
 - Nothing is granted to `anon`.
-- Storage: a student may upload to, read and delete in only their own folder of `submissions`, and upload or delete only while that activity is open. `materials` follows `can_read_material`.
+- Storage: a student may upload to, read and delete in only their own folder of `submissions`, never overwrite files there, upload only while that activity is open, and delete only while that activity is open and no `submission_files` row references that path. `materials` follows `can_read_material`.
 
 - [ ] **Step 6: Write the three functions**
 

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(31);
 
 -- not_enrolled check before s3 joins c1 ---------------------------------------
 
@@ -123,6 +123,13 @@ select throws_ok(
   'P0001',
   'empty_answer',
   'submitting spaces and no files raises empty_answer'
+);
+
+select throws_ok(
+  $$select public.submit_work(tests.id('sa-open-ex'), E'\n\t\n', '[]'::jsonb)$$,
+  'P0001',
+  'empty_answer',
+  'submitting only newlines and tabs with no files raises empty_answer'
 );
 
 select throws_ok(
@@ -262,9 +269,9 @@ select throws_ok(
 -- submit_work reads real file size from storage.objects and replaces files ----
 
 select tests.logout();
-insert into storage.objects (bucket_id, name, owner, metadata) values
-  ('submissions', tests.id('sa-open-ex')::text || '/' || tests.id('s1')::text || '/real1.pdf', tests.id('s1'), '{"size": 2048}'::jsonb),
-  ('submissions', tests.id('sa-open-ex')::text || '/' || tests.id('s1')::text || '/real2.pdf', tests.id('s1'), '{"size": 4096}'::jsonb);
+insert into storage.objects (bucket_id, name, owner_id, metadata) values
+  ('submissions', tests.id('sa-open-ex')::text || '/' || tests.id('s1')::text || '/real1.pdf', tests.id('s1')::text, '{"size": 2048}'::jsonb),
+  ('submissions', tests.id('sa-open-ex')::text || '/' || tests.id('s1')::text || '/real2.pdf', tests.id('s1')::text, '{"size": 4096}'::jsonb);
 
 select tests.login('s1');
 select lives_ok(

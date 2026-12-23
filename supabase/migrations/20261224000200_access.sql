@@ -2,8 +2,11 @@
 
 -- 1. Baseline privilege lockdown ----------------------------------------------
 
-revoke all on all tables in schema public from anon, authenticated;
-revoke all on all sequences in schema public from anon, authenticated;
+revoke all on all tables in schema public from anon, authenticated, service_role;
+revoke all on all sequences in schema public from anon, authenticated, service_role;
+
+-- Server client (service_role) reads cohorts only, to check join codes.
+grant select on public.cohorts to service_role;
 
 -- Grants for authenticated (nothing is granted to anon).
 grant select on
@@ -257,6 +260,22 @@ begin
 end;
 $$;
 
+create function private.can_delete_submission_path(p_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    private.can_write_submission_path(p_path)
+    and not exists (
+      select 1
+      from public.submission_files sf
+      where sf.storage_path = p_path
+    );
+$$;
+
 revoke execute on function
   private.is_admin(),
   private.owns_course(uuid),
@@ -266,7 +285,8 @@ revoke execute on function
   private.can_read_material(uuid),
   private.can_read_material_path(text),
   private.can_read_submission_path(text),
-  private.can_write_submission_path(text)
+  private.can_write_submission_path(text),
+  private.can_delete_submission_path(text)
 from public, anon;
 
 grant execute on function
@@ -278,7 +298,8 @@ grant execute on function
   private.can_read_material(uuid),
   private.can_read_material_path(text),
   private.can_read_submission_path(text),
-  private.can_write_submission_path(text)
+  private.can_write_submission_path(text),
+  private.can_delete_submission_path(text)
 to authenticated;
 
 -- 3. RLS policies on public tables --------------------------------------------
@@ -305,7 +326,7 @@ create policy profiles_update on public.profiles
 create policy courses_select on public.courses
   for select to authenticated
   using (
-    private.owns_course(id)
+    (owner_id = (select auth.uid()) and private.is_admin())
     or private.is_active_in_course(id)
   );
 
@@ -352,7 +373,13 @@ create policy lessons_delete on public.lessons
 -- materials
 create policy materials_select on public.materials
   for select to authenticated
-  using (private.can_read_material(id));
+  using (
+    exists (
+      select 1 from public.lessons l
+      where l.id = materials.lesson_id and private.owns_course(l.course_id)
+    )
+    or private.can_read_material(id)
+  );
 
 create policy materials_insert on public.materials
   for insert to authenticated
@@ -767,7 +794,7 @@ create policy storage_objects_select on storage.objects
       bucket_id = 'materials'
       and (
         private.can_read_material_path(name)
-        or (private.is_admin() and owner = (select auth.uid()))
+        or (private.is_admin() and owner_id = (select auth.uid())::text)
       )
     )
     or (
@@ -783,19 +810,17 @@ create policy storage_objects_insert on storage.objects
     or (bucket_id = 'submissions' and private.can_write_submission_path(name))
   );
 
+-- Submission files have unique names and are never overwritten.
 create policy storage_objects_update on storage.objects
   for update to authenticated
   using (
-    (
-      bucket_id = 'materials'
-      and private.is_admin()
-      and (private.can_read_material_path(name) or owner = (select auth.uid()))
-    )
-    or (bucket_id = 'submissions' and private.can_write_submission_path(name))
+    bucket_id = 'materials'
+    and private.is_admin()
+    and (private.can_read_material_path(name) or owner_id = (select auth.uid())::text)
   )
   with check (
-    (bucket_id = 'materials' and private.is_admin())
-    or (bucket_id = 'submissions' and private.can_write_submission_path(name))
+    bucket_id = 'materials'
+    and private.is_admin()
   );
 
 create policy storage_objects_delete on storage.objects
@@ -804,7 +829,7 @@ create policy storage_objects_delete on storage.objects
     (
       bucket_id = 'materials'
       and private.is_admin()
-      and (private.can_read_material_path(name) or owner = (select auth.uid()))
+      and (private.can_read_material_path(name) or owner_id = (select auth.uid())::text)
     )
-    or (bucket_id = 'submissions' and private.can_write_submission_path(name))
+    or (bucket_id = 'submissions' and private.can_delete_submission_path(name))
   );

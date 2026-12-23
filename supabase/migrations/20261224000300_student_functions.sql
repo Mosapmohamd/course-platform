@@ -159,7 +159,7 @@ begin
     raise exception 'bad_file';
   end if;
 
-  v_has_text := (btrim(v_body) <> '');
+  v_has_text := (v_body ~ '\S');
   v_file_count := jsonb_array_length(v_files);
   v_has_files := (v_file_count > 0);
 
