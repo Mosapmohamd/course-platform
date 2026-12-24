@@ -15,6 +15,10 @@ export type ErrorCode =
   | "bad_meet_url"
   | "bad_times"
   | "lesson_already_scheduled"
+  | "bad_url"
+  | "bad_file_type"
+  | "file_too_large"
+  | "missing_file"
   | "unexpected";
 
 export type ActionResult<T = void> =

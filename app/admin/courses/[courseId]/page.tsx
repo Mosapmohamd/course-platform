@@ -10,10 +10,66 @@ import {
   CourseDetailsForm,
   LessonsManager,
 } from "./course-editor";
+import type { MaterialItem } from "./lesson-materials";
 
 export const instant = false;
 
 const uuidSchema = z.string().uuid();
+
+async function loadMaterials(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  courseId: string,
+  lessonIds: string[]
+) {
+  const materials: Record<string, MaterialItem[]> = {};
+  if (lessonIds.length === 0) return { materials, materialsError: false };
+
+  const { data, error } = await supabase
+    .from("materials")
+    .select("id, lesson_id, title, position, visibility, url, storage_path, file_name, mime_type")
+    .in("lesson_id", lessonIds)
+    .order("position")
+    .order("created_at")
+    .order("id");
+  if (error) {
+    console.error("AdminCoursePage: failed to load materials", error.code);
+    return { materials, materialsError: true };
+  }
+
+  // Sizes live in Storage. They only drive the large-file warning.
+  const sizes = new Map<string, number>();
+  const withFiles = new Set(data.filter((m) => m.storage_path).map((m) => m.lesson_id));
+  await Promise.all(
+    [...withFiles].map(async (lessonId) => {
+      const folder = `${courseId}/${lessonId}`;
+      const { data: objects, error: listError } = await supabase.storage
+        .from("materials")
+        .list(folder, { limit: 1000 });
+      if (listError) {
+        console.error("AdminCoursePage: failed to read file sizes", listError.message);
+        return;
+      }
+      for (const object of objects) {
+        sizes.set(`${folder}/${object.name}`, Number(object.metadata?.size ?? 0));
+      }
+    })
+  );
+
+  for (const row of data) {
+    (materials[row.lesson_id] ??= []).push({
+      id: row.id,
+      title: row.title,
+      position: row.position,
+      visibility: row.visibility as MaterialItem["visibility"],
+      url: row.url,
+      storagePath: row.storage_path,
+      fileName: row.file_name,
+      mimeType: row.mime_type,
+      size: row.storage_path ? (sizes.get(row.storage_path) ?? null) : null,
+    });
+  }
+  return { materials, materialsError: false };
+}
 
 export default async function AdminCoursePage({
   params,
@@ -81,6 +137,12 @@ export default async function AdminCoursePage({
     console.error("AdminCoursePage: failed to load cohorts", cohortsError.code);
   }
 
+  const { materials, materialsError } = await loadMaterials(
+    supabase,
+    course.id,
+    (lessons ?? []).map((lesson) => lesson.id)
+  );
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -103,6 +165,8 @@ export default async function AdminCoursePage({
         courseId={course.id}
         lessons={lessons ?? []}
         loadError={Boolean(lessonsError)}
+        materials={materials}
+        materialsError={materialsError}
       />
 
       <CourseCohortsSection

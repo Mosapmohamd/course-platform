@@ -5,22 +5,27 @@ import {
   decideOwnedResourceAccess,
 } from "@/lib/admin-access";
 import type { Database } from "@/lib/database.types";
+import { AR } from "@/lib/strings.ar";
+import { decideViewAccess } from "@/lib/view-access";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function withCookies(response: NextResponse, source: NextResponse): NextResponse {
+  source.cookies.getAll().forEach((cookie) => {
+    response.cookies.set(cookie);
+  });
+  return response;
+}
 
 function rewriteNotFound(
   request: NextRequest,
   supabaseResponse: NextResponse
 ): NextResponse {
-  const notFoundResponse = NextResponse.rewrite(
-    new URL("/not-found", request.url),
-    { status: 404 }
+  return withCookies(
+    NextResponse.rewrite(new URL("/not-found", request.url), { status: 404 }),
+    supabaseResponse
   );
-  supabaseResponse.cookies.getAll().forEach((cookie) => {
-    notFoundResponse.cookies.set(cookie);
-  });
-  return notFoundResponse;
 }
 
 export async function updateSession(request: NextRequest) {
@@ -116,6 +121,43 @@ export async function updateSession(request: NextRequest) {
           console.error("proxy: failed to read cohort", cohortError?.code);
         }
       }
+    }
+  }
+
+  // A page that has started streaming cannot change its status, so /view is
+  // decided here: a real redirect, 404 or 503.
+  const viewMatch = /^\/view\/([^/]+)$/.exec(pathname);
+  if (viewMatch) {
+    const materialId = viewMatch[1];
+    if (!data?.claims?.sub) {
+      const login = new URL("/login", request.url);
+      login.searchParams.set("next", pathname);
+      return withCookies(NextResponse.redirect(login), supabaseResponse);
+    }
+    if (!UUID_RE.test(materialId)) {
+      return rewriteNotFound(request, supabaseResponse);
+    }
+    const { data: material, error: materialError } = await supabase
+      .from("materials")
+      .select("kind, file_name, mime_type")
+      .eq("id", materialId)
+      .maybeSingle();
+    const viewDecision = decideViewAccess(material, materialError);
+    if (viewDecision === "not_found") {
+      return rewriteNotFound(request, supabaseResponse);
+    }
+    if (viewDecision === "error") {
+      console.error("proxy: failed to read material", materialError?.code);
+      return withCookies(
+        new NextResponse(AR.errors.unexpected, {
+          status: 503,
+          headers: {
+            "Cache-Control": "no-store",
+            "Content-Type": "text/plain; charset=utf-8",
+          },
+        }),
+        supabaseResponse
+      );
     }
   }
 
