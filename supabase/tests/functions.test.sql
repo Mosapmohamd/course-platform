@@ -210,6 +210,9 @@ select tests.logout();
 update public.sessions
 set starts_at = now() - interval '5 minutes', ends_at = now() + interval '3 hours'
 where id = tests.id('session-now');
+update public.attendance_windows
+set opens_at = now() - interval '1 minute', closes_at = now() + interval '9 minutes'
+where id = tests.id('aw-now');
 
 select tests.login('s1');
 select is(

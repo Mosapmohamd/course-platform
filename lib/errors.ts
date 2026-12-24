@@ -1,0 +1,18 @@
+export type ErrorCode =
+  | "invalid_credentials"
+  | "email_taken"
+  | "account_created"
+  | "bad_code"
+  | "joining_closed"
+  | "removed"
+  | "password_too_short"
+  | "password_too_long"
+  | "link_used"
+  | "rate_limited"
+  | "forbidden"
+  | "invalid_input"
+  | "unexpected";
+
+export type ActionResult<T = void> =
+  | { ok: true; data: T }
+  | { ok: false; error: ErrorCode };
