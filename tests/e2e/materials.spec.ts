@@ -354,7 +354,18 @@ test.describe.serial("materials, viewer and presenter", () => {
   test("a notebook with no MIME type only downloads, under its own name", async () => {
     const page = await admin.newPage();
     await openEditor(page);
-    await uploadThroughEditor(page, { name: "دفتر 1.ipynb", mimeType: "", buffer: Buffer.from("{}") }, "دفتر");
+    // setInputFiles guesses a type from the extension, so build the File in the page.
+    const lesson = editorRow(page);
+    await lesson.getByRole("button", { name: "إضافة ملف" }).click();
+    await lesson.getByLabel("اختر ملف").evaluate((input: HTMLInputElement) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["{}"], "دفتر 1.ipynb", { type: "" }));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await lesson.getByLabel("عنوان المادة").fill("دفتر");
+    await lesson.getByRole("button", { name: "رفع", exact: true }).click();
+    await expect(row(page, "دفتر")).toBeVisible({ timeout: 30_000 });
     expect((await storedRow("دفتر"))?.mime_type).toBe("application/octet-stream");
     await expect(row(page, "دفتر").getByRole("link", { name: "عرض" })).toHaveCount(0);
 
