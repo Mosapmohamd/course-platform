@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -570,6 +571,12 @@ export function SessionsSection({
                     >
                       {session.effectiveMeetUrl}
                     </a>
+                    <Link
+                      href={`/admin/sessions/${session.id}`}
+                      className="block text-sm font-medium text-primary underline underline-offset-4"
+                    >
+                      {AR.activities.sessionLink}
+                    </Link>
                   </div>
 
                   {!lessonsLoadError && editingId !== session.id && (

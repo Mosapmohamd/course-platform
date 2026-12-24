@@ -16,6 +16,7 @@ import { saveCohort } from "@/lib/actions/cohorts";
 import { moveLesson, saveCourse, saveLesson } from "@/lib/actions/courses";
 import type { ErrorCode } from "@/lib/errors";
 import { AR } from "@/lib/strings.ar";
+import { LessonActivities, type ActivityItem } from "./lesson-activities";
 import { LessonMaterials, type MaterialItem } from "./lesson-materials";
 
 export type LessonItem = {
@@ -139,12 +140,16 @@ export function LessonsManager({
   loadError = false,
   materials,
   materialsError,
+  activities,
+  activitiesError,
 }: {
   courseId: string;
   lessons: LessonItem[];
   loadError?: boolean;
   materials: Record<string, MaterialItem[]>;
   materialsError: boolean;
+  activities: Record<string, ActivityItem[]>;
+  activitiesError: boolean;
 }) {
   const [newTitle, setNewTitle] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -350,10 +355,11 @@ export function LessonsManager({
                         materials={materials[lesson.id] ?? []}
                         loadError={materialsError}
                       />
-                      {/* Reserved slot for Task 6 (activities). */}
-                      <div className="rounded border border-dashed px-2.5 py-1.5">
-                        {AR.admin.activitiesPlaceholder}
-                      </div>
+                      <LessonActivities
+                        lessonId={lesson.id}
+                        activities={activities[lesson.id] ?? []}
+                        loadError={activitiesError}
+                      />
                     </div>
                   </li>
                 ))}

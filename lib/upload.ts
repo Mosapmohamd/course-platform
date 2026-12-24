@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 
 /** Uploads straight to Storage as the signed-in user, reporting progress. */
 export async function uploadWithProgress(
-  bucket: "materials",
+  bucket: "materials" | "submissions",
   path: string,
   file: Blob,
   mimeType: string,
