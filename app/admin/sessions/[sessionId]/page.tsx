@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid } from "@/lib/files";
+import { textDirection } from "@/lib/direction";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 import { formatCairo, utcToCairoLocal } from "@/lib/time";
@@ -100,7 +101,7 @@ export default async function AdminSessionPage({
         ← {session.data.cohorts.name}
       </Link>
       <div>
-        <h1 dir="auto" className="text-2xl font-semibold">{session.data.lessons?.title}</h1>
+        <h1 dir={textDirection(session.data.lessons?.title ?? "")} className="text-2xl font-semibold">{session.data.lessons?.title}</h1>
         <p className="text-sm text-muted-foreground">{formatCairo(session.data.starts_at)}</p>
       </div>
       {activities.data.length === 0 && (
@@ -116,7 +117,7 @@ export default async function AdminSessionPage({
                 {AR.activities.kinds[activity.kind as "exercise" | "task"]} ·{" "}
                 {!row ? AR.activities.stateNew : isOpen ? AR.activities.stateOpen : AR.activities.stateClosed}
               </p>
-              <CardTitle dir="auto" className="text-base">{activity.title}</CardTitle>
+              <CardTitle dir={textDirection(activity.title)} className="text-base">{activity.title}</CardTitle>
               {row?.due_at && (
                 <p className="text-sm">
                   {AR.activities.deadline}: {formatCairo(row.due_at)}

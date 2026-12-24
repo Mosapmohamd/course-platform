@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/auth";
 import { isUuid } from "@/lib/files";
+import { textDirection } from "@/lib/direction";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 import { formatCairo } from "@/lib/time";
@@ -18,7 +19,7 @@ function Shell({ title, children }: { title?: string; children: React.ReactNode 
       <Link href="/courses" className="text-sm text-muted-foreground hover:underline">
         ← {AR.courses.heading}
       </Link>
-      {title && <h1 dir="auto" className="text-xl font-semibold">{title}</h1>}
+      {title && <h1 dir={textDirection(title)} className="text-xl font-semibold">{title}</h1>}
       {children}
     </main>
   );
@@ -111,7 +112,7 @@ export default async function StudentSessionPage({
                 {AR.activities.kinds[activity.kind as "exercise" | "task"]} ·{" "}
                 {AR.activities.points}: {Number(activity.max_points)}
               </p>
-              <CardTitle dir="auto" className="text-base">{activity.title}</CardTitle>
+              <CardTitle dir={textDirection(activity.title)} className="text-base">{activity.title}</CardTitle>
               {due_at && (
                 <p className="text-sm">
                   {AR.activities.deadline}: {formatCairo(due_at)}
@@ -121,6 +122,7 @@ export default async function StudentSessionPage({
             <CardContent className="min-w-0 space-y-3">
               <Markdown source={activity.instructions} />
               <AnswerForm
+                key={`${user.id}:${id}`}
                 sessionActivityId={id}
                 userId={user.id}
                 acceptsText={activity.accepts_text}

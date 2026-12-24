@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { saveCohort } from "@/lib/actions/cohorts";
 import { moveLesson, saveCourse, saveLesson } from "@/lib/actions/courses";
 import type { ErrorCode } from "@/lib/errors";
+import { textDirection } from "@/lib/direction";
 import { AR } from "@/lib/strings.ar";
 import { LessonActivities, type ActivityItem } from "./lesson-activities";
 import { LessonMaterials, type MaterialItem } from "./lesson-materials";
@@ -306,7 +307,7 @@ export function LessonsManager({
                           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
                             {idx + 1}
                           </span>
-                          <span className="truncate font-medium">
+                          <span dir={textDirection(lesson.title)} className="truncate font-medium">
                             {lesson.title}
                           </span>
                         </div>

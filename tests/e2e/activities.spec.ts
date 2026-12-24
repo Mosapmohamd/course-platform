@@ -383,6 +383,7 @@ test.describe.serial("exercises, tasks and answers", () => {
     await box.getByLabel("ملفات الإجابة").setInputFiles(big);
     await expect(box.getByText("الملف أكبر من 10 ميجا")).toBeVisible();
     await expect(box.getByRole("button", { name: "ابعت الإجابة" })).toBeDisabled();
+    await box.getByRole("button", { name: "شيل big.bin" }).click();
     const small = (name: string) => ({ name, mimeType: "text/plain", buffer: Buffer.from("x") });
     await box.getByLabel("ملفات الإجابة").setInputFiles([small("1"), small("2"), small("3"), small("4")]);
     await expect(box.getByText("أقصى عدد 3 ملفات")).toBeVisible();

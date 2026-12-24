@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/password-input";
 import { signIn } from "@/lib/actions/auth";
 import type { ErrorCode } from "@/lib/errors";
+import { loadDocument } from "@/lib/leave";
 import { AR } from "@/lib/strings.ar";
 
 type LoginFormProps = {
@@ -26,15 +27,24 @@ export function LoginForm({ next, resetSuccess }: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isSending, startTransition] = useTransition();
+  const [leaving, setLeaving] = useState(false);
+  const isPending = isSending || leaving;
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await signIn({ email, password }, next);
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result = await signIn({ email, password }, next);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setLeaving(true);
+        loadDocument(result.data.to);
+      } catch {
+        setError("unexpected");
       }
     });
   }

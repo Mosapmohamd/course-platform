@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/password-input";
 import { resetPassword } from "@/lib/actions/auth";
 import type { ErrorCode } from "@/lib/errors";
+import { loadDocument } from "@/lib/leave";
 import { AR } from "@/lib/strings.ar";
 
 type ResetFormProps = {
@@ -23,15 +24,24 @@ type ResetFormProps = {
 export function ResetForm({ tokenHash }: ResetFormProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isSending, startTransition] = useTransition();
+  const [leaving, setLeaving] = useState(false);
+  const isPending = isSending || leaving;
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await resetPassword(tokenHash ?? "", password);
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result = await resetPassword(tokenHash ?? "", password);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        setLeaving(true);
+        loadDocument(result.data.to);
+      } catch {
+        setError("unexpected");
       }
     });
   }

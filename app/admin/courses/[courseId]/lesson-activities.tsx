@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteActivity, moveActivity, saveActivity } from "@/lib/actions/activities";
 import type { ErrorCode } from "@/lib/errors";
+import { textDirection } from "@/lib/direction";
 import { AR } from "@/lib/strings.ar";
 
 export type ActivityItem = {
@@ -184,7 +185,7 @@ function ActivityRow({
     <li data-testid="activity-row" className="min-w-0 space-y-2 rounded-md border p-2.5">
       <ErrorAlert error={error} />
       <p className="text-xs">{AR.activities.kinds[activity.kind]}</p>
-      <p dir="auto" className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
+      <p dir={textDirection(activity.title)} className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
         {activity.title}
       </p>
       {mode === "edit" ? (

@@ -96,9 +96,10 @@ export function AnswerForm({
   const draft = useSyncExternalStore(noSubscription, () => readDraft(key), () => null);
   const [typed, setTyped] = useState<string | null>(null);
   const [sent, setSent] = useState<SavedAnswer | null>(null);
-  const [added, setAdded] = useState<File[]>([]);
+  const [chosen, setChosen] = useState<{ id: string; file: File }[]>([]);
+  const added = chosen.map((entry) => entry.file);
+  const picker = useRef<HTMLInputElement>(null);
   const [dropped, setDropped] = useState<string[]>([]);
-  const [inputKey, setInputKey] = useState(0);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
@@ -107,9 +108,8 @@ export function AnswerForm({
   useEffect(() => {
     return () => {
       setError(null);
-      setAdded([]);
+      setChosen([]);
       setDropped([]);
-      setInputKey((k) => k + 1);
     };
   }, []);
 
@@ -160,9 +160,8 @@ export function AnswerForm({
       clearDraft(key);
       setSent(stored);
       setTyped(stored ? null : body);
-      setAdded([]);
+      setChosen([]);
       setDropped([]);
-      setInputKey((k) => k + 1);
       router.refresh();
     } catch {
       setError("result_unknown");
@@ -269,18 +268,62 @@ export function AnswerForm({
                 </ul>
               )}
               <Label htmlFor={`${id}-files`}>{AR.activities.filesLabel}</Label>
+              {chosen.length > 0 && (
+                <ul className="space-y-1">
+                  {chosen.map(({ id: entryId, file }) => (
+                    <li
+                      key={entryId}
+                      data-testid="chosen-file"
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <bdi className="min-w-0 text-sm [overflow-wrap:anywhere]">{file.name}</bdi>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={sending}
+                        aria-label={`${AR.activities.removeFile} ${file.name}`}
+                        onClick={() => {
+                          setChosen((list) => list.filter((entry) => entry.id !== entryId));
+                          setError(null);
+                        }}
+                      >
+                        {AR.activities.removeFile}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {/* The native control speaks the browser's language, so a button stands in for it. */}
               <input
-                key={inputKey}
+                ref={picker}
                 id={`${id}-files`}
                 type="file"
                 multiple
+                tabIndex={-1}
+                aria-hidden="true"
                 disabled={sending}
                 onChange={(e) => {
-                  setAdded(Array.from(e.target.files ?? []));
+                  const picked = Array.from(e.target.files ?? []).map((file) => ({
+                    id: crypto.randomUUID(),
+                    file,
+                  }));
+                  setChosen((list) => [...list, ...picked]);
                   setError(null);
+                  // So the same file can be picked again after it is removed.
+                  e.target.value = "";
                 }}
-                className="block w-full min-w-0 text-sm"
+                className="sr-only"
               />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={sending}
+                onClick={() => picker.current?.click()}
+              >
+                {AR.activities.chooseFiles}
+              </Button>
               <p className="text-xs text-muted-foreground">{AR.activities.filesHint}</p>
               {fileError && <p className="text-xs text-destructive">{AR.errors[fileError]}</p>}
             </div>

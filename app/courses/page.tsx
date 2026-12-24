@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireUser } from "@/lib/auth";
+import { textDirection } from "@/lib/direction";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 import { formatCairo } from "@/lib/time";
@@ -56,7 +57,10 @@ async function CoursesContent() {
                             }
                             className="block rounded-md border p-2 text-sm hover:bg-muted"
                           >
-                            <span dir="auto" className="block font-medium">
+                            <span
+                              dir={textDirection(session.lessons?.title ?? "")}
+                              className="block font-medium"
+                            >
                               {session.lessons?.title}
                             </span>
                             <span className="text-muted-foreground">
