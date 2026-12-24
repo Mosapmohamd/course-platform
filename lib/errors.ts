@@ -11,6 +11,10 @@ export type ErrorCode =
   | "rate_limited"
   | "forbidden"
   | "invalid_input"
+  | "not_found"
+  | "bad_meet_url"
+  | "bad_times"
+  | "lesson_already_scheduled"
   | "unexpected";
 
 export type ActionResult<T = void> =
