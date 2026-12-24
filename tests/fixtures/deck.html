@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!--
+  Test deck. Right to left, like the course decks: ArrowLeft goes forward.
+  A tag written in this comment, such as <head> or <script>, is not a real tag.
+-->
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>deck</title>
+  <script>
+    window.addEventListener("error", function (e) {
+      document.documentElement.setAttribute("data-error", String(e.message));
+    });
+  </script>
+</head>
+<body>
+  <h1 id="slide">Slide 1</h1>
+  <p id="arabic">شريحة تجريبية</p>
+  <p id="isolation"></p>
+  <p id="after"></p>
+  <p id="error"></p>
+  <script>
+    var n = 1;
+    function go(step) {
+      var next = Math.min(2, Math.max(1, n + step));
+      if (next === n) return;
+      n = next;
+      document.getElementById("slide").textContent = "Slide " + n;
+      history.replaceState(null, "", "#" + n);
+      history.pushState(null, "", "#" + n);
+      document.getElementById("after").textContent = "after:" + n;
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") go(1);
+      if (e.key === "ArrowRight") go(-1);
+    });
+    try {
+      window.parent.document.title;
+      document.getElementById("isolation").textContent = "exposed";
+    } catch (e) {
+      document.getElementById("isolation").textContent = "isolated";
+    }
+    window.onerror = function (message) {
+      document.getElementById("error").textContent = "error: " + message;
+    };
+  </script>
+</body>
+</html>
