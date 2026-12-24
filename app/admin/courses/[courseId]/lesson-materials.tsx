@@ -163,12 +163,13 @@ function AddForm({
       setError("invalid_input");
       return;
     }
+    // Outside the transition, or the bar would not show until the upload ends.
+    if (kind === "file") setPercent(0);
     startTransition(async () => {
       const row = { lessonId, title, position, visibility };
       try {
         let failure: ErrorCode | null;
         if (kind === "file") {
-          setPercent(0);
           failure = await uploadAndSave(courseId, file!, row, setPercent);
         } else {
           const result = await saveMaterial({ ...row, source: { kind: "link", url } });
@@ -383,12 +384,10 @@ function MaterialRow({
               type="button"
               size="sm"
               disabled={isPending || !file || Boolean(fileError)}
-              onClick={() =>
-                run(() => {
-                  setPercent(0);
-                  return uploadAndSave(courseId, file!, base, setPercent);
-                })
-              }
+              onClick={() => {
+                setPercent(0);
+                run(() => uploadAndSave(courseId, file!, base, setPercent));
+              }}
             >
               {AR.materials.uploadReplacement}
             </Button>
