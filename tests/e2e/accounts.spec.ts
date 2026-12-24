@@ -32,11 +32,12 @@ function uniqueEmail(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 }
 
-// Seeded user IDs from supabase/seed.sql
+// Seeded IDs from supabase/seed.sql
 const SEEDED = {
   admin2Id: "00000000-0000-4000-8000-000000000102",
   s1Id: "00000000-0000-4000-8000-000000000201",
   s3Id: "00000000-0000-4000-8000-000000000203",
+  c1Id: "40000000-0000-4000-8000-000000000101",
 };
 
 test.describe("Accounts, cohort join and password reset", () => {
@@ -223,20 +224,11 @@ test.describe("Accounts, cohort join and password reset", () => {
     await studentPage.getByRole("button", { name: "إنشاء حساب والانضمام" }).click();
     await expect(studentPage).toHaveURL(/\/courses$/);
 
-    // Look up the new student's user ID via Supabase Admin API (test setup only).
-    const env = loadEnv();
-    const adminApi = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: usersList } = await adminApi.auth.admin.listUsers({ perPage: 1000 });
-    const createdUser = usersList.users.find((u) => u.email === studentEmail);
-    expect(createdUser).toBeDefined();
-
     // Sign student out.
     await studentPage.getByRole("button", { name: "تسجيل الخروج" }).click();
     await expect(studentPage).toHaveURL(/\/login$/);
 
-    // 2. Admin1 signs in and creates a reset link via createResetLink Server Action.
+    // 2. Admin1 signs in, opens c1 cohort page, and creates a reset link from the student's row.
     const adminContext = await browser.newContext();
     const adminPage = await adminContext.newPage();
     await adminPage.goto("/login");
@@ -245,11 +237,17 @@ test.describe("Accounts, cohort join and password reset", () => {
     await adminPage.getByRole("button", { name: "دخول" }).click();
     await expect(adminPage).toHaveURL(/\/admin$/);
 
-    await adminPage.getByLabel("معرّف الطالب").fill(createdUser!.id);
-    await adminPage.getByRole("button", { name: "إنشاء رابط تغيير الباسورد" }).click();
+    await adminPage.goto(`/admin/cohorts/${SEEDED.c1Id}`);
+    const studentRow = adminPage.locator('[data-testid="student-row"]', {
+      hasText: studentEmail,
+    });
+    await expect(studentRow).toBeVisible();
+    await studentRow.getByRole("button", { name: "رابط تغيير الباسورد" }).click();
 
-    const resetUrlInput = adminPage.getByLabel("رابط تغيير الباسورد");
+    const resetUrlInput = studentRow.getByLabel("رابط تغيير الباسورد");
     await expect(resetUrlInput).toBeVisible();
+    await expect(studentRow.getByRole("button", { name: "نسخ الرابط" })).toBeVisible();
+    await expect(studentRow.getByText(/ساعة واحدة/)).toBeVisible();
     const resetUrl = await resetUrlInput.inputValue();
     expect(resetUrl).toContain("/reset?token_hash=");
 
@@ -292,9 +290,8 @@ test.describe("Accounts, cohort join and password reset", () => {
     ).toBeVisible();
 
     // 9. Choosing the current password again on a fresh reset link succeeds.
-    await adminPage.getByLabel("معرّف الطالب").fill(createdUser!.id);
-    await adminPage.getByRole("button", { name: "إنشاء رابط تغيير الباسورد" }).click();
-    const secondResetUrl = await adminPage.getByLabel("رابط تغيير الباسورد").inputValue();
+    await studentRow.getByRole("button", { name: "رابط تغيير الباسورد" }).click();
+    const secondResetUrl = await studentRow.getByLabel("رابط تغيير الباسورد").inputValue();
     expect(secondResetUrl).toContain("/reset?token_hash=");
     expect(secondResetUrl).not.toBe(resetUrl);
 
@@ -356,7 +353,9 @@ test.describe("Accounts, cohort join and password reset", () => {
     await adminPage.getByRole("button", { name: "دخول" }).click();
     await expect(adminPage).toHaveURL(/\/admin$/);
 
-    // Capture the Next-Action ID for createResetLink while admin1 calls it.
+    await adminPage.goto(`/admin/cohorts/${SEEDED.c1Id}`);
+
+    // Capture the Next-Action ID for createResetLink while admin1 calls it on s1's row.
     let actionId: string | null = null;
     adminPage.on("request", (req) => {
       if (req.method() === "POST" && req.headers()["next-action"]) {
@@ -364,19 +363,38 @@ test.describe("Accounts, cohort join and password reset", () => {
       }
     });
 
+    const s1Row = adminPage.locator('[data-testid="student-row"]', {
+      hasText: "s1@example.com",
+    });
+    await s1Row.getByRole("button", { name: "رابط تغيير الباسورد" }).click();
+    await expect(s1Row.getByLabel("رابط تغيير الباسورد")).toBeVisible();
+    expect(actionId).toBeTruthy();
+
     // 1. Another admin's student (s3, enrolled in c2 owned by admin2) -> refused, no link.
-    await adminPage.getByLabel("معرّف الطالب").fill(SEEDED.s3Id);
-    await adminPage.getByRole("button", { name: "إنشاء رابط تغيير الباسورد" }).click();
-    await expect(adminPage.getByText("مش مسموح لك بالعملية دي")).toBeVisible();
-    await expect(adminPage.getByLabel("رابط تغيير الباسورد")).toHaveCount(0);
+    const foreignRes = await adminContext.request.post(`/admin/cohorts/${SEEDED.c1Id}`, {
+      headers: {
+        "Next-Action": actionId!,
+        Accept: "text/x-component",
+        "Content-Type": "text/plain;charset=UTF-8",
+      },
+      data: JSON.stringify([SEEDED.s3Id]),
+    });
+    const foreignBody = await foreignRes.text();
+    expect(foreignBody).toContain("forbidden");
+    expect(foreignBody).not.toContain("/reset?token_hash=");
 
     // 2. An admin account (admin2) -> refused, no link.
-    await adminPage.getByLabel("معرّف الطالب").fill(SEEDED.admin2Id);
-    await adminPage.getByRole("button", { name: "إنشاء رابط تغيير الباسورد" }).click();
-    await expect(adminPage.getByText("مش مسموح لك بالعملية دي")).toBeVisible();
-    await expect(adminPage.getByLabel("رابط تغيير الباسورد")).toHaveCount(0);
-
-    expect(actionId).toBeTruthy();
+    const adminTargetRes = await adminContext.request.post(`/admin/cohorts/${SEEDED.c1Id}`, {
+      headers: {
+        "Next-Action": actionId!,
+        Accept: "text/x-component",
+        "Content-Type": "text/plain;charset=UTF-8",
+      },
+      data: JSON.stringify([SEEDED.admin2Id]),
+    });
+    const adminTargetBody = await adminTargetRes.text();
+    expect(adminTargetBody).toContain("forbidden");
+    expect(adminTargetBody).not.toContain("/reset?token_hash=");
 
     // 3. Direct Server Action POST by a signed-in student (s1) -> refused, no link.
     const studentContext = await browser.newContext();
@@ -387,7 +405,7 @@ test.describe("Accounts, cohort join and password reset", () => {
     await studentPage.getByRole("button", { name: "دخول" }).click();
     await expect(studentPage).toHaveURL(/\/courses$/);
 
-    const res = await studentContext.request.post("/admin", {
+    const res = await studentContext.request.post(`/admin/cohorts/${SEEDED.c1Id}`, {
       headers: {
         "Next-Action": actionId!,
         Accept: "text/x-component",

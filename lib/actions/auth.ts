@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth-errors";
 import type { ActionResult, ErrorCode } from "@/lib/errors";
 import { safeNextPath } from "@/lib/safe-next";
+import { getSiteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -251,12 +252,11 @@ export async function createResetLink(
     return { ok: false, error: "forbidden" };
   }
 
-  const rawSiteUrl = process.env.SITE_URL?.trim();
-  if (!rawSiteUrl && process.env.NODE_ENV === "production") {
+  const siteUrl = getSiteUrl();
+  if (!siteUrl) {
     console.error("createResetLink: SITE_URL is missing in production");
     return { ok: false, error: "unexpected" };
   }
-  const siteUrl = (rawSiteUrl || "http://127.0.0.1:3000").replace(/\/+$/, "");
 
   const admin = createAdminClient();
   const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
