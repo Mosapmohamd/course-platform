@@ -398,7 +398,11 @@ test.describe.serial("exercises, tasks and answers", () => {
 
     // A refusal that leaves the activity open, so the upload can be deleted.
     await page.route("**/rest/v1/rpc/submit_work", (route) =>
-      route.fulfill({ status: 400, json: { code: "P0001", message: "already_graded" } })
+      route.fulfill({
+        status: 400,
+        headers: { "access-control-allow-origin": "*" },
+        json: { code: "P0001", message: "already_graded" },
+      })
     );
     await box.getByRole("button", { name: "ابعت الإجابة" }).click();
     await expect(box.getByText("الإجابة اتصححت")).toBeVisible();
@@ -467,20 +471,27 @@ test.describe.serial("exercises, tasks and answers", () => {
 
     const state = async () =>
       (await api.from("session_activities").select("closed_at").eq("id", exercise.opened).single()).data!.closed_at;
-    const call = (context: BrowserContext, action: string, args: unknown[]) =>
-      context.request.post(`/admin/sessions/${sessionId}`, {
+    const call = (context: BrowserContext, url: string, action: string, args: unknown[]) =>
+      context.request.post(url, {
         headers: { "Next-Action": action, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" },
         data: JSON.stringify(args),
       });
 
-    for (const context of [s1, admin2]) {
-      expect(await (await call(context, closeId, [exercise.opened])).text()).not.toContain('"ok":true');
+    const own = `/admin/sessions/${sessionId}`;
+    const attackers = [
+      [s1, "/courses"],
+      [admin2, "/admin"],
+    ] as const;
+    for (const [context, url] of attackers) {
+      const response = await call(context, url, closeId, [exercise.opened]);
+      expect(await response.text()).not.toContain('"ok":true');
     }
     expect(await state()).toBeNull();
-    await box.getByRole("button", { name: "قفل" }).click();
-    await expect(box.getByRole("button", { name: "فتح" })).toBeVisible();
-    for (const context of [s1, admin2]) {
-      const response = await call(context, openId, [{ sessionId, activityId: exercise.id }]);
+    // The same request from the owner works, so the refusals above mean something.
+    expect(await (await call(admin, own, closeId, [exercise.opened])).text()).toContain('"ok":true');
+    expect(await state()).not.toBeNull();
+    for (const [context, url] of attackers) {
+      const response = await call(context, url, openId, [{ sessionId, activityId: exercise.id }]);
       expect(await response.text()).not.toContain('"ok":true');
     }
     expect(await state()).not.toBeNull();
