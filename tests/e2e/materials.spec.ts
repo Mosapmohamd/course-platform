@@ -228,6 +228,44 @@ test.describe.serial("materials, viewer and presenter", () => {
     await page.close();
   });
 
+  for (const kind of ["html", "pdf"] as const) {
+    test(`Present pressed while the ${kind} deck loads still gives it the keyboard`, async () => {
+      const page = await student.newPage();
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(`**/files/material/${material[kind]}`, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(`/view/${material[kind]}`);
+      await page.getByRole("button", { name: "ابدأ العرض" }).click();
+      await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+      release();
+      await expect
+        .poll(() => page.evaluate(() => Boolean(document.activeElement?.hasAttribute("data-deck-focus"))))
+        .toBe(true);
+      if (kind === "html") {
+        await page.keyboard.press("ArrowLeft");
+        await expect(page.frameLocator('[data-testid="html-deck-frame"]').locator("#slide")).toHaveText("Slide 2");
+      } else {
+        await page.keyboard.press("ArrowLeft");
+        await expect(page.getByTestId("pdf-page-counter")).toHaveText("2 / 3");
+      }
+      await page.close();
+    });
+  }
+
+  test("outline links keep their border", async () => {
+    const page = await admin.newPage();
+    await page.goto(`/view/${material.pdf}`);
+    const border = (name: string) =>
+      page.getByRole("link", { name, exact: true }).first().evaluate((e) => getComputedStyle(e).borderTopColor);
+    expect(await border("تحميل")).not.toBe("rgba(0, 0, 0, 0)");
+    await page.goto(`/admin/courses/${courseId}`);
+    for (const name of ["عرض", "تحميل"]) expect(await border(name)).not.toBe("rgba(0, 0, 0, 0)");
+    await page.close();
+  });
+
   test("a PDF deck is sharp and moves with every navigation key", async ({ browser }) => {
     const context = await browser.newContext({
       storageState: await student.storageState(),

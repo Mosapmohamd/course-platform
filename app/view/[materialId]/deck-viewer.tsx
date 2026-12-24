@@ -7,6 +7,7 @@ import { PdfDeck } from "@/components/deck/pdf-deck";
 import { PresentButton } from "@/components/deck/present-button";
 import { buttonVariants } from "@/components/ui/button";
 import { AR } from "@/lib/strings.ar";
+import { cn } from "@/lib/utils";
 
 export function DeckViewer({
   materialId,
@@ -34,7 +35,7 @@ export function DeckViewer({
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <a href={fileUrl} className={buttonVariants({ variant: "outline" })}>
+          <a href={fileUrl} className={cn(buttonVariants({ variant: "outline" }))}>
             {AR.materials.download}
           </a>
           <PresentButton container={container} />
