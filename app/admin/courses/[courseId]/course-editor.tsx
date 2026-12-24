@@ -16,6 +16,7 @@ import { saveCohort } from "@/lib/actions/cohorts";
 import { moveLesson, saveCourse, saveLesson } from "@/lib/actions/courses";
 import type { ErrorCode } from "@/lib/errors";
 import { AR } from "@/lib/strings.ar";
+import { LessonMaterials, type MaterialItem } from "./lesson-materials";
 
 export type LessonItem = {
   id: string;
@@ -136,10 +137,14 @@ export function LessonsManager({
   courseId,
   lessons,
   loadError = false,
+  materials,
+  materialsError,
 }: {
   courseId: string;
   lessons: LessonItem[];
   loadError?: boolean;
+  materials: Record<string, MaterialItem[]>;
+  materialsError: boolean;
 }) {
   const [newTitle, setNewTitle] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -338,11 +343,14 @@ export function LessonsManager({
                       )}
                     </div>
 
-                    {/* Reserved slots for Tasks 5 (materials) and 6 (activities). */}
-                    <div className="grid gap-2 border-t pt-2.5 text-xs text-muted-foreground sm:grid-cols-2">
-                      <div className="rounded border border-dashed px-2.5 py-1.5">
-                        {AR.admin.materialsPlaceholder}
-                      </div>
+                    <div className="space-y-2 border-t pt-2.5 text-xs text-muted-foreground">
+                      <LessonMaterials
+                        courseId={courseId}
+                        lessonId={lesson.id}
+                        materials={materials[lesson.id] ?? []}
+                        loadError={materialsError}
+                      />
+                      {/* Reserved slot for Task 6 (activities). */}
                       <div className="rounded border border-dashed px-2.5 py-1.5">
                         {AR.admin.activitiesPlaceholder}
                       </div>
