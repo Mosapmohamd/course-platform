@@ -17,6 +17,7 @@ function env(name: string): string {
 
 const ID = {
   admin1: "00000000-0000-4000-8000-000000000101",
+  admin2: "00000000-0000-4000-8000-000000000102",
   s1: "00000000-0000-4000-8000-000000000201",
   s2: "00000000-0000-4000-8000-000000000202",
   s3: "00000000-0000-4000-8000-000000000203",
@@ -83,6 +84,7 @@ let lessonId: string;
 let cohortId: string;
 let sessionId: string;
 let foreignSessionId: string;
+let admin2SessionId: string;
 const exercise = { id: "", opened: "" };
 const task = { id: "" };
 let s1FileId = "";
@@ -114,6 +116,18 @@ test.describe.serial("exercises, tasks and answers", () => {
     const otherLesson = (await insert(api, "lessons", { course_id: otherCourse, position: 1, title: "x" })).id;
     const otherCohort = (await cohort(otherCourse, `غريبة ${suffix}`)).id;
     foreignSessionId = (await insert(api, "sessions", { cohort_id: otherCohort, lesson_id: otherLesson, ...times })).id;
+
+    // The other admin's own session: a page from which they can really call the actions.
+    const api2 = await apiAs("admin2@example.com");
+    const course2 = (await insert(api2, "courses", { owner_id: ID.admin2, title: `مدرس تاني ${suffix}` })).id;
+    const lesson2 = (await insert(api2, "lessons", { course_id: course2, position: 1, title: "x" })).id;
+    const cohort2 = await insert(api2, "cohorts", {
+      course_id: course2,
+      name: `دفعته ${suffix}`,
+      meet_url: "https://meet.google.com/abc-defg-hij",
+      join_code: crypto.randomUUID(),
+    });
+    admin2SessionId = (await insert(api2, "sessions", { cohort_id: cohort2.id, lesson_id: lesson2, ...times })).id;
 
     admin = await signedIn(browser, "admin1@example.com", /\/admin$/);
     admin2 = await signedIn(browser, "admin2@example.com", /\/admin$/);
@@ -478,22 +492,26 @@ test.describe.serial("exercises, tasks and answers", () => {
       });
 
     const own = `/admin/sessions/${sessionId}`;
-    const attackers = [
-      [s1, "/courses"],
-      [admin2, "/admin"],
-    ] as const;
-    for (const [context, url] of attackers) {
-      const response = await call(context, url, closeId, [exercise.opened]);
-      expect(await response.text()).not.toContain('"ok":true');
-    }
+    // The other admin posts from their own session page, so the action itself
+    // runs and refuses. A student has no page that holds these actions, so the
+    // proof there is that nothing changes.
+    const attempt = async (action: string, args: unknown[]) => {
+      const before = await state();
+      const other = await call(admin2, `/admin/sessions/${admin2SessionId}`, action, args);
+      expect(await other.text()).toContain('"error":"not_found"');
+      for (const url of [own, "/courses"]) {
+        const student = await call(s1, url, action, args);
+        expect(await student.text()).not.toContain('"ok":true');
+      }
+      expect(await state()).toBe(before);
+    };
+
+    await attempt(closeId, [exercise.opened]);
     expect(await state()).toBeNull();
     // The same request from the owner works, so the refusals above mean something.
     expect(await (await call(admin, own, closeId, [exercise.opened])).text()).toContain('"ok":true');
     expect(await state()).not.toBeNull();
-    for (const [context, url] of attackers) {
-      const response = await call(context, url, openId, [{ sessionId, activityId: exercise.id }]);
-      expect(await response.text()).not.toContain('"ok":true');
-    }
+    await attempt(openId, [{ sessionId, activityId: exercise.id }]);
     expect(await state()).not.toBeNull();
     await page.close();
   });

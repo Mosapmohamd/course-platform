@@ -248,6 +248,7 @@ test.describe.serial("materials, viewer and presenter", () => {
         await page.keyboard.press("ArrowLeft");
         await expect(page.frameLocator('[data-testid="html-deck-frame"]').locator("#slide")).toHaveText("Slide 2");
       } else {
+        await expect(page.getByTestId("pdf-page-counter")).toHaveText("1 / 3");
         await page.keyboard.press("ArrowLeft");
         await expect(page.getByTestId("pdf-page-counter")).toHaveText("2 / 3");
       }
