@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +21,12 @@ export function CreateCourseForm() {
   const [description, setDescription] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    return () => {
+      setError(null);
+    };
+  }, []);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -98,6 +104,13 @@ export function InlineAddCohortForm({ courseId }: { courseId: string }) {
   const [meetUrl, setMeetUrl] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    return () => {
+      setOpen(false);
+      setError(null);
+    };
+  }, []);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

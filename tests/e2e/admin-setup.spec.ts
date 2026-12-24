@@ -106,6 +106,11 @@ test.describe("Admin course, lesson, cohort and session setup", () => {
     await adminPage.getByRole("button", { name: "إضافة درس" }).click();
     await expect(adminPage.getByText("الدرس الثاني")).toBeVisible();
 
+    // Open a second tab on the same cohort before scheduling so we can verify
+    // the server's lesson_already_scheduled check on a stale/concurrent submit.
+    const secondAdminPage = await adminContext.newPage();
+    await secondAdminPage.goto(cohortHref);
+
     // Open cohort page and schedule a session.
     await adminPage.goto(cohortHref);
     await adminPage.getByLabel("الدرس").selectOption({ label: "الدرس الأول" });
@@ -114,14 +119,15 @@ test.describe("Admin course, lesson, cohort and session setup", () => {
     await adminPage.getByRole("button", { name: "إضافة سيشن" }).click();
     await expect(adminPage.getByText("الدرس الأول").first()).toBeVisible();
 
-    // Scheduling the same lesson a second time in the same cohort is refused.
-    await adminPage.getByLabel("الدرس").selectOption({ label: "الدرس الأول" });
-    await adminPage.getByLabel("بداية السيشن").fill("2026-12-28T19:00");
-    await adminPage.getByLabel("نهاية السيشن").fill("2026-12-28T22:00");
-    await adminPage.getByRole("button", { name: "إضافة سيشن" }).click();
+    // Scheduling the same lesson a second time from the stale tab is refused by the server.
+    await secondAdminPage.getByLabel("الدرس").selectOption({ label: "الدرس الأول" });
+    await secondAdminPage.getByLabel("بداية السيشن").fill("2026-12-28T19:00");
+    await secondAdminPage.getByLabel("نهاية السيشن").fill("2026-12-28T22:00");
+    await secondAdminPage.getByRole("button", { name: "إضافة سيشن" }).click();
     await expect(
-      adminPage.getByText("الدرس ده متجدول بالفعل في الدفعة دي")
+      secondAdminPage.getByText("الدرس ده متجدول بالفعل في الدفعة دي")
     ).toBeVisible();
+    await secondAdminPage.close();
 
     // Read the join link.
     const joinUrl = await adminPage.getByLabel("رابط الانضمام").inputValue();
@@ -518,5 +524,124 @@ test.describe("Admin course, lesson, cohort and session setup", () => {
 
     await adminContext.close();
     await studentContext.close();
+  });
+
+  test("link navigation updates default lesson selection, hides form when all lessons are scheduled, and clears transient state", async ({
+    browser,
+  }) => {
+    const suffix = uid("nav-state");
+    const courseTitle = `كورس تنقل ${suffix}`;
+    const cohortName = `دفعة تنقل ${suffix}`;
+
+    const adminContext = await browser.newContext();
+    const adminPage = await adminContext.newPage();
+    await signInAs(adminPage, "admin1@example.com");
+    await expect(adminPage).toHaveURL(/\/admin$/);
+
+    // 1. Create a course and cohort with NO lessons yet, navigating by clicking links.
+    await adminPage.getByLabel("اسم الكورس").fill(courseTitle);
+    await adminPage.getByRole("button", { name: "إضافة كورس" }).click();
+    await adminPage.getByRole("link", { name: courseTitle }).click();
+    await expect(adminPage).toHaveURL(/\/admin\/courses\/[0-9a-f-]+$/);
+
+    await adminPage.getByLabel("اسم الدفعة").fill(cohortName);
+    await adminPage
+      .getByLabel("رابط Google Meet")
+      .fill("https://meet.google.com/nav-test-abc");
+    await adminPage.getByRole("button", { name: "إضافة دفعة" }).click();
+
+    // Click into the cohort page (no lessons exist yet).
+    await adminPage.getByRole("link", { name: cohortName }).click();
+    await expect(adminPage).toHaveURL(/\/admin\/cohorts\/[0-9a-f-]+$/);
+    await expect(
+      adminPage.getByText("أضف دروس للكورس الأول عشان تقدر تجدول سيشنات.")
+    ).toBeVisible();
+
+    // 2. Click the course breadcrumb link, add Lesson 1, then click back to the cohort link.
+    await adminPage.getByRole("link", { name: courseTitle }).click();
+    await expect(adminPage).toHaveURL(/\/admin\/courses\/[0-9a-f-]+$/);
+    await adminPage.getByLabel("عنوان الدرس").fill("الدرس الأول");
+    await adminPage.getByRole("button", { name: "إضافة درس" }).click();
+    await expect(adminPage.getByText("الدرس الأول")).toBeVisible();
+
+    await adminPage.getByRole("link", { name: cohortName }).click();
+    await expect(adminPage).toHaveURL(/\/admin\/cohorts\/[0-9a-f-]+$/);
+
+    // 3. Submit add-session WITHOUT touching the dropdown (must not send empty lessonId).
+    await adminPage.getByLabel("بداية السيشن").fill("2026-12-27T19:00");
+    await adminPage.getByLabel("نهاية السيشن").fill("2026-12-27T21:00");
+    await adminPage.getByRole("button", { name: "إضافة سيشن" }).click();
+
+    await expect(
+      adminPage.locator('[data-testid="session-row"]', { hasText: "الدرس الأول" })
+    ).toBeVisible();
+
+    // Since all lessons are now scheduled, the form is replaced by the Arabic message.
+    await expect(
+      adminPage.getByText("كل دروس الكورس متجدولة بالفعل في الدفعة دي.")
+    ).toBeVisible();
+    await expect(adminPage.getByRole("button", { name: "إضافة سيشن" })).toHaveCount(0);
+
+    // 4. Add a second lesson via link navigation and verify it is auto-selected.
+    await adminPage.getByRole("link", { name: courseTitle }).click();
+    await adminPage.getByLabel("عنوان الدرس").fill("الدرس الثاني");
+    await adminPage.getByRole("button", { name: "إضافة درس" }).click();
+    await expect(adminPage.getByText("الدرس الثاني")).toBeVisible();
+
+    await adminPage.getByRole("link", { name: cohortName }).click();
+    await expect(adminPage.getByRole("button", { name: "إضافة سيشن" })).toBeVisible();
+    await adminPage.getByLabel("بداية السيشن").fill("2026-12-28T19:00");
+    await adminPage.getByLabel("نهاية السيشن").fill("2026-12-28T21:00");
+    await adminPage.getByRole("button", { name: "إضافة سيشن" }).click();
+    await expect(
+      adminPage.locator('[data-testid="session-row"]', { hasText: "الدرس الثاني" })
+    ).toBeVisible();
+
+    // 5. Enroll a student, trigger transient UI states ("تم الحفظ", open confirmations, reset link),
+    //    leave via link and return via link -> none of those transient states remain.
+    const joinUrl = await adminPage.getByLabel("رابط الانضمام").inputValue();
+    const sCtx = await browser.newContext();
+    const sPage = await sCtx.newPage();
+    await sPage.goto(joinUrl);
+    await sPage.getByLabel("الاسم الكامل").fill("طالب حالة");
+    await sPage.getByLabel("الإيميل").fill(`${suffix}@example.com`);
+    await sPage.getByLabel("الباسورد", { exact: true }).fill("password123");
+    await sPage.getByRole("button", { name: "إنشاء حساب والانضمام" }).click();
+    await expect(sPage).toHaveURL(/\/courses$/);
+    await sCtx.close();
+
+    // Navigate away and back via link so the new student appears.
+    await adminPage.getByRole("link", { name: courseTitle }).click();
+    await adminPage.getByRole("link", { name: cohortName }).click();
+
+    // Trigger "تم الحفظ" on cohort details form.
+    await adminPage.getByRole("button", { name: "حفظ بيانات الدفعة" }).click();
+    await expect(adminPage.getByText("تم الحفظ")).toBeVisible();
+
+    // Open replace-join-code confirmation panel.
+    await adminPage.getByRole("button", { name: "تغيير رابط الانضمام" }).click();
+    await expect(adminPage.getByRole("button", { name: "تأكيد تغيير الرابط" })).toBeVisible();
+
+    // Generate a password reset link AND open remove-student confirmation panel.
+    const studentRow = adminPage.locator('[data-testid="student-row"]', {
+      hasText: `${suffix}@example.com`,
+    });
+    await studentRow.getByRole("button", { name: "رابط تغيير الباسورد" }).click();
+    await expect(studentRow.getByLabel("رابط تغيير الباسورد")).toBeVisible();
+    await studentRow.getByRole("button", { name: "استبعاد" }).click();
+    await expect(studentRow.getByRole("button", { name: "تأكيد الاستبعاد" })).toBeVisible();
+
+    // Leave via course link and return via cohort link.
+    await adminPage.getByRole("link", { name: courseTitle }).click();
+    await expect(adminPage).toHaveURL(/\/admin\/courses\/[0-9a-f-]+$/);
+    await adminPage.getByRole("link", { name: cohortName }).click();
+    await expect(adminPage).toHaveURL(/\/admin\/cohorts\/[0-9a-f-]+$/);
+
+    await expect(adminPage.getByText("تم الحفظ")).toHaveCount(0);
+    await expect(adminPage.getByRole("button", { name: "تأكيد تغيير الرابط" })).toHaveCount(0);
+    await expect(adminPage.getByRole("button", { name: "تأكيد الاستبعاد" })).toHaveCount(0);
+    await expect(adminPage.getByLabel("رابط تغيير الباسورد")).toHaveCount(0);
+
+    await adminContext.close();
   });
 });

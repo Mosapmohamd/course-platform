@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -7,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { resolveQueryState } from "@/lib/admin-access";
 import { requireAdmin } from "@/lib/auth";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
@@ -18,13 +20,17 @@ export default async function AdminPage() {
   const admin = await requireAdmin("/admin");
   const supabase = await createClient();
 
-  const { data: courses } = await supabase
+  const { data: courses, error: coursesError } = await supabase
     .from("courses")
     .select("id, title, description, cohorts(id, name, join_open, created_at)")
     .eq("owner_id", admin.id)
     .order("created_at", { ascending: true });
 
-  const courseList = courses ?? [];
+  if (coursesError) {
+    console.error("AdminPage: failed to load courses", coursesError.code);
+  }
+
+  const coursesState = resolveQueryState(courses, coursesError);
 
   return (
     <div className="space-y-6">
@@ -34,7 +40,11 @@ export default async function AdminPage() {
 
       <CreateCourseForm />
 
-      {courseList.length === 0 ? (
+      {coursesState.kind === "error" ? (
+        <Alert variant="destructive">
+          <AlertDescription>{AR.admin.loadCoursesError}</AlertDescription>
+        </Alert>
+      ) : coursesState.kind === "empty" ? (
         <Card>
           <CardContent className="py-8 text-center text-sm text-muted-foreground">
             {AR.admin.coursesEmpty}
@@ -42,7 +52,7 @@ export default async function AdminPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {courseList.map((course) => {
+          {coursesState.data.map((course) => {
             const cohorts = [...(course.cohorts ?? [])].sort((a, b) =>
               a.created_at.localeCompare(b.created_at)
             );

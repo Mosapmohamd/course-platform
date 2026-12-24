@@ -1,5 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  decideAdminProfileAccess,
+  decideOwnedResourceAccess,
+} from "@/lib/admin-access";
 import type { Database } from "@/lib/database.types";
 
 const UUID_RE =
@@ -57,47 +61,60 @@ export async function updateSession(request: NextRequest) {
     data?.claims?.sub
   ) {
     const userId = data.claims.sub;
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", userId)
       .maybeSingle();
 
-    if (profile?.role !== "admin") {
+    const profileDecision = decideAdminProfileAccess(profile, profileError);
+    if (profileDecision === "not_found") {
       return rewriteNotFound(request, supabaseResponse);
     }
 
-    const courseMatch = /^\/admin\/courses\/([^/]+)$/.exec(pathname);
-    if (courseMatch) {
-      const courseId = courseMatch[1];
-      if (!UUID_RE.test(courseId)) {
-        return rewriteNotFound(request, supabaseResponse);
+    if (profileDecision === "passthrough") {
+      console.error("proxy: failed to read profile", profileError?.code);
+    } else {
+      const courseMatch = /^\/admin\/courses\/([^/]+)$/.exec(pathname);
+      if (courseMatch) {
+        const courseId = courseMatch[1];
+        if (!UUID_RE.test(courseId)) {
+          return rewriteNotFound(request, supabaseResponse);
+        }
+        const { data: course, error: courseError } = await supabase
+          .from("courses")
+          .select("id")
+          .eq("id", courseId)
+          .eq("owner_id", userId)
+          .maybeSingle();
+        const courseDecision = decideOwnedResourceAccess(course, courseError);
+        if (courseDecision === "not_found") {
+          return rewriteNotFound(request, supabaseResponse);
+        }
+        if (courseDecision === "passthrough") {
+          console.error("proxy: failed to read course", courseError?.code);
+        }
       }
-      const { data: course } = await supabase
-        .from("courses")
-        .select("id")
-        .eq("id", courseId)
-        .eq("owner_id", userId)
-        .maybeSingle();
-      if (!course) {
-        return rewriteNotFound(request, supabaseResponse);
-      }
-    }
 
-    const cohortMatch = /^\/admin\/cohorts\/([^/]+)$/.exec(pathname);
-    if (cohortMatch) {
-      const cohortId = cohortMatch[1];
-      if (!UUID_RE.test(cohortId)) {
-        return rewriteNotFound(request, supabaseResponse);
-      }
-      const { data: cohort } = await supabase
-        .from("cohorts")
-        .select("id, courses!inner(owner_id)")
-        .eq("id", cohortId)
-        .eq("courses.owner_id", userId)
-        .maybeSingle();
-      if (!cohort) {
-        return rewriteNotFound(request, supabaseResponse);
+      const cohortMatch = /^\/admin\/cohorts\/([^/]+)$/.exec(pathname);
+      if (cohortMatch) {
+        const cohortId = cohortMatch[1];
+        if (!UUID_RE.test(cohortId)) {
+          return rewriteNotFound(request, supabaseResponse);
+        }
+        const { data: cohort, error: cohortError } = await supabase
+          .from("cohorts")
+          .select("id, courses!inner(owner_id)")
+          .eq("id", cohortId)
+          .eq("courses.owner_id", userId)
+          .maybeSingle();
+        const cohortDecision = decideOwnedResourceAccess(cohort, cohortError);
+        if (cohortDecision === "not_found") {
+          return rewriteNotFound(request, supabaseResponse);
+        }
+        if (cohortDecision === "passthrough") {
+          console.error("proxy: failed to read cohort", cohortError?.code);
+        }
       }
     }
   }

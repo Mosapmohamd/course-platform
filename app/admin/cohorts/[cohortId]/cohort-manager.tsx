@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,6 +85,13 @@ export function CohortDetailsForm({
   const [error, setError] = useState<ErrorCode | null>(null);
   const [saved, setSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    return () => {
+      setSaved(false);
+      setError(null);
+    };
+  }, []);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -186,11 +193,18 @@ export function JoinLinkCard({
 }: {
   cohortId: string;
   joinOpen: boolean;
-  joinUrl: string;
+  joinUrl: string | null;
 }) {
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    return () => {
+      setConfirmReplace(false);
+      setError(null);
+    };
+  }, []);
 
   function handleToggleOpen() {
     setError(null);
@@ -248,57 +262,65 @@ export function JoinLinkCard({
           </Alert>
         )}
 
-        <div className="space-y-2">
-          <Label htmlFor="cohort-join-url">{AR.admin.joinLinkLabel}</Label>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              id="cohort-join-url"
-              type="text"
-              dir="ltr"
-              readOnly
-              value={joinUrl}
-              className="flex-1 text-left font-mono text-xs sm:text-sm"
-            />
-            <CopyButton text={joinUrl} />
-          </div>
-        </div>
-
-        {!confirmReplace ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isPending}
-            onClick={() => setConfirmReplace(true)}
-          >
-            {AR.admin.replaceJoinCodeButton}
-          </Button>
+        {joinUrl === null ? (
+          <Alert variant="destructive">
+            <AlertDescription>{AR.admin.siteUrlMissing}</AlertDescription>
+          </Alert>
         ) : (
-          <div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
-            <p className="text-sm">{AR.admin.replaceJoinCodeConfirmTitle}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={isPending}
-                onClick={handleReplaceCode}
-              >
-                {isPending
-                  ? AR.admin.replacingJoinCode
-                  : AR.admin.replaceJoinCodeConfirmButton}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isPending}
-                onClick={() => setConfirmReplace(false)}
-              >
-                {AR.admin.cancel}
-              </Button>
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="cohort-join-url">{AR.admin.joinLinkLabel}</Label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  id="cohort-join-url"
+                  type="text"
+                  dir="ltr"
+                  readOnly
+                  value={joinUrl}
+                  className="flex-1 text-left font-mono text-xs sm:text-sm"
+                />
+                <CopyButton text={joinUrl} />
+              </div>
             </div>
-          </div>
+
+            {!confirmReplace ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isPending}
+                onClick={() => setConfirmReplace(true)}
+              >
+                {AR.admin.replaceJoinCodeButton}
+              </Button>
+            ) : (
+              <div className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3">
+                <p className="text-sm">{AR.admin.replaceJoinCodeConfirmTitle}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={handleReplaceCode}
+                  >
+                    {isPending
+                      ? AR.admin.replacingJoinCode
+                      : AR.admin.replaceJoinCodeConfirmButton}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => setConfirmReplace(false)}
+                  >
+                    {AR.admin.cancel}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </CardContent>
     </Card>
@@ -451,18 +473,41 @@ export function SessionsSection({
   cohortId,
   lessons,
   sessions,
+  lessonsLoadError = false,
+  sessionsLoadError = false,
 }: {
   cohortId: string;
   lessons: CohortLessonOption[];
   sessions: CohortSessionItem[];
+  lessonsLoadError?: boolean;
+  sessionsLoadError?: boolean;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [lessonId, setLessonId] = useState(lessons[0]?.id ?? "");
+  const [selectedLessonId, setSelectedLessonId] = useState("");
   const [startsAtLocal, setStartsAtLocal] = useState("");
   const [endsAtLocal, setEndsAtLocal] = useState("");
   const [meetUrl, setMeetUrl] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    return () => {
+      setEditingId(null);
+      setError(null);
+    };
+  }, []);
+
+  // Derive the effective lesson choice during render so link navigations and newly added
+  // lessons or sessions never leave a stale or already-scheduled lessonId selected.
+  const scheduledLessonIds = new Set(sessions.map((s) => s.lessonId));
+  const unscheduledLessons = lessons.filter(
+    (l) => !scheduledLessonIds.has(l.id)
+  );
+  const effectiveLessonId = unscheduledLessons.some(
+    (l) => l.id === selectedLessonId
+  )
+    ? selectedLessonId
+    : (unscheduledLessons[0]?.id ?? "");
 
   function handleAdd(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -471,7 +516,7 @@ export function SessionsSection({
     startTransition(async () => {
       const result = await saveSession({
         cohortId,
-        lessonId,
+        lessonId: effectiveLessonId,
         startsAtLocal,
         endsAtLocal,
         meetUrl,
@@ -493,7 +538,11 @@ export function SessionsSection({
         <CardDescription>{AR.admin.cairoTimeNote}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {sessions.length === 0 ? (
+        {sessionsLoadError ? (
+          <Alert variant="destructive">
+            <AlertDescription>{AR.admin.loadSessionsError}</AlertDescription>
+          </Alert>
+        ) : sessions.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {AR.admin.sessionsEmpty}
           </p>
@@ -523,7 +572,7 @@ export function SessionsSection({
                     </a>
                   </div>
 
-                  {editingId !== session.id && (
+                  {!lessonsLoadError && editingId !== session.id && (
                     <Button
                       type="button"
                       variant="outline"
@@ -535,7 +584,7 @@ export function SessionsSection({
                   )}
                 </div>
 
-                {editingId === session.id && (
+                {!lessonsLoadError && editingId === session.id && (
                   <SessionEditForm
                     cohortId={cohortId}
                     session={session}
@@ -556,9 +605,21 @@ export function SessionsSection({
             </span>
           </div>
 
-          {lessons.length === 0 ? (
+          {lessonsLoadError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{AR.admin.loadLessonsError}</AlertDescription>
+            </Alert>
+          ) : sessionsLoadError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{AR.admin.loadSessionsError}</AlertDescription>
+            </Alert>
+          ) : lessons.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {AR.admin.noLessonsForSession}
+            </p>
+          ) : unscheduledLessons.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {AR.admin.allLessonsScheduled}
             </p>
           ) : (
             <form onSubmit={handleAdd} noValidate className="space-y-4">
@@ -575,12 +636,12 @@ export function SessionsSection({
                   </Label>
                   <select
                     id="new-session-lesson"
-                    value={lessonId}
-                    onChange={(e) => setLessonId(e.target.value)}
+                    value={effectiveLessonId}
+                    onChange={(e) => setSelectedLessonId(e.target.value)}
                     disabled={isPending}
                     className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
-                    {lessons.map((lesson) => (
+                    {unscheduledLessons.map((lesson) => (
                       <option key={lesson.id} value={lesson.id}>
                         {lesson.title}
                       </option>
@@ -660,6 +721,14 @@ function StudentRow({
   const [resetUrl, setResetUrl] = useState<string | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    return () => {
+      setConfirmRemove(false);
+      setResetUrl(null);
+      setError(null);
+    };
+  }, []);
 
   function handleRemove() {
     setError(null);
@@ -830,9 +899,11 @@ function StudentRow({
 export function StudentsSection({
   cohortId,
   students,
+  loadError = false,
 }: {
   cohortId: string;
   students: CohortStudentItem[];
+  loadError?: boolean;
 }) {
   return (
     <Card>
@@ -840,7 +911,11 @@ export function StudentsSection({
         <CardTitle className="text-base">{AR.admin.studentsHeading}</CardTitle>
       </CardHeader>
       <CardContent>
-        {students.length === 0 ? (
+        {loadError ? (
+          <Alert variant="destructive">
+            <AlertDescription>{AR.admin.loadStudentsError}</AlertDescription>
+          </Alert>
+        ) : students.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {AR.admin.studentsEmpty}
           </p>
