@@ -76,4 +76,8 @@ describe("loadStudentSession", () => {
     expect((await load({ sessions: ok(null) })).status).toBe("not_found");
     expect((await load({ enrollments: ok(null) })).status).toBe("not_found");
   });
+
+  it("works without a live hash", async () => {
+    expect(await load({ rpc: failed })).toMatchObject({ status: "ok", pulse: null });
+  });
 });

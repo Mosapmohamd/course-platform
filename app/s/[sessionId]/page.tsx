@@ -4,6 +4,7 @@ import { AnswerForm, type SavedAnswer } from "@/components/answer-form";
 import { KeepLastGood } from "@/components/keep-last-good";
 import { Markdown } from "@/components/markdown";
 import { MaterialsList } from "@/components/materials-list";
+import { SessionLive } from "@/components/session-live";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,6 +80,11 @@ export default async function StudentSessionPage({
       <KeepLastGood failed={!ok} error={<LoadError />}>
         {ok && (
           <div className="space-y-6">
+            {/* A section that failed is asked for again on the next turn. */}
+            <SessionLive
+              sessionId={sessionId}
+              renderedHash={ok.materials && ok.work ? ok.pulse : "retry"}
+            />
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">{formatCairo(ok.startsAt)}</p>
               <a

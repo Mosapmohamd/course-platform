@@ -11,6 +11,10 @@ export async function loadStudentSession(
   sessionId: string,
   userId: string
 ) {
+  // Read first: a change made while the rest loads then shows up as a new hash.
+  const hash = await supabase.rpc("session_pulse", { p_session_id: sessionId });
+  const pulse = hash.error ? null : hash.data;
+
   const session = await supabase
     .from("sessions")
     .select("id, cohort_id, lesson_id, starts_at, meet_url, lessons(title), cohorts!inner(meet_url)")
@@ -36,6 +40,7 @@ export async function loadStudentSession(
 
   return {
     status: "ok" as const,
+    pulse,
     title: session.data.lessons?.title ?? "",
     startsAt: session.data.starts_at,
     meetUrl: session.data.meet_url ?? session.data.cohorts.meet_url,
