@@ -330,6 +330,7 @@ test.describe.serial("session page, live refresh and messages", () => {
   });
 
   test("it asks only while the page is visible, and stops after leaving by a link", async () => {
+    test.setTimeout(60_000); // waits through several ten-second turns
     const page = await s1.newPage();
     let asked = 0;
     page.on("request", (request) => {
