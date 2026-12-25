@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CopyMessage } from "@/components/copy-message";
 import { KeepLastGood } from "@/components/keep-last-good";
 import { SessionLive } from "@/components/session-live";
 import { SubmissionsList, type StudentWork } from "@/components/submissions-list";
@@ -8,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid } from "@/lib/files";
 import { textDirection } from "@/lib/direction";
+import { buildMessage, type MessageData } from "@/lib/messages";
+import { getSiteUrl } from "@/lib/site-url";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 import { formatCairo, utcToCairoLocal } from "@/lib/time";
@@ -112,6 +115,15 @@ export default async function AdminSessionPage({
       });
   }
 
+  const siteUrl = getSiteUrl();
+  const message: MessageData | null = siteUrl
+    ? {
+        sessionTitle: session.data.lessons?.title ?? "",
+        when: formatCairo(session.data.starts_at),
+        url: `${siteUrl}/s/${sessionId}`,
+      }
+    : null;
+
   return (
     <Frame failed={false}>
       <div className="min-w-0 space-y-4">
@@ -123,12 +135,29 @@ export default async function AdminSessionPage({
           <h1 dir={textDirection(session.data.lessons?.title ?? "")} className="text-2xl font-semibold">{session.data.lessons?.title}</h1>
           <p className="text-sm text-muted-foreground">{formatCairo(session.data.starts_at)}</p>
         </div>
+        <section className="space-y-2">
+          <h2 className="text-base font-semibold">{AR.messages.heading}</h2>
+          {message ? (
+            <div className="flex flex-wrap items-start gap-2">
+              <CopyMessage label={AR.messages.today} text={buildMessage("today", message)} />
+              <CopyMessage label={AR.messages.starting} text={buildMessage("starting", message)} />
+            </div>
+          ) : (
+            <p className="text-sm text-destructive">{AR.admin.siteUrlMissing}</p>
+          )}
+        </section>
         {activities.data.length === 0 && (
           <p className="text-sm text-muted-foreground">{AR.activities.noneInLesson}</p>
         )}
         {activities.data.map((activity) => {
           const row = opened.data.find((o) => o.activity_id === activity.id);
           const isOpen = Boolean(row && !row.closed_at);
+          const work = row ? rowsFor(row.id) : [];
+          const missing = work.filter((student) => !student.removed && !student.answer).length;
+          const task =
+            message && isOpen && activity.kind === "task" && row?.due_at
+              ? { ...message, taskTitle: activity.title, due: formatCairo(row.due_at) }
+              : null;
           return (
             <Card key={activity.id} data-testid="session-activity" className="min-w-0">
               <CardHeader>
@@ -153,7 +182,16 @@ export default async function AdminSessionPage({
                   needsDeadline={activity.kind === "task"}
                   previousDueLocal={row?.due_at ? utcToCairoLocal(row.due_at) : ""}
                 />
-                {row && <SubmissionsList rows={rowsFor(row.id)} />}
+                {task && (
+                  <div className="flex flex-wrap items-start gap-2">
+                    <CopyMessage label={AR.messages.task} text={buildMessage("task", task)} />
+                    <CopyMessage
+                      label={`${AR.messages.reminder} (${AR.activities.missing}: ${missing})`}
+                      text={buildMessage("reminder", task)}
+                    />
+                  </div>
+                )}
+                {row && <SubmissionsList rows={work} />}
               </CardContent>
             </Card>
           );
