@@ -1,6 +1,8 @@
 "use server";
 
-import { redirect } from "next/navigation";
+// Every change of account returns where to go. The browser then loads a new
+// document, so nothing from the previous account stays in memory.
+
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -180,7 +182,7 @@ export async function signInAndJoin(
 export async function signIn(
   form: { email: string; password: string },
   next?: string
-): Promise<ActionResult> {
+): Promise<ActionResult<{ to: string }>> {
   const parsed = signInSchema.safeParse({ ...form, next });
   if (!parsed.success) {
     return { ok: false, error: "invalid_credentials" };
@@ -212,17 +214,17 @@ export async function signIn(
   }
 
   const role = profile.role === "admin" ? "admin" : "student";
-  redirect(safeNextPath(parsed.data.next, role));
+  return { ok: true, data: { to: safeNextPath(parsed.data.next, role) } };
 }
 
-export async function signOut(): Promise<ActionResult> {
+export async function signOut(): Promise<ActionResult<{ to: string }>> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
   if (error) {
     console.error("signOut: failed", error.code);
     return { ok: false, error: "unexpected" };
   }
-  redirect("/login");
+  return { ok: true, data: { to: "/login" } };
 }
 
 export async function createResetLink(
@@ -278,7 +280,7 @@ export async function createResetLink(
 export async function resetPassword(
   tokenHash: string,
   password: string
-): Promise<ActionResult> {
+): Promise<ActionResult<{ to: string }>> {
   const parsed = resetPasswordSchema.safeParse({ tokenHash, password });
   if (!parsed.success) {
     return { ok: false, error: "link_used" };
@@ -321,5 +323,5 @@ export async function resetPassword(
   }
 
   await supabase.auth.signOut();
-  redirect("/login?reset=1");
+  return { ok: true, data: { to: "/login?reset=1" } };
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/password-input";
 import { signInAndJoin, signUpAndJoin } from "@/lib/actions/auth";
 import type { ErrorCode } from "@/lib/errors";
+import { loadDocument } from "@/lib/leave";
 import { AR } from "@/lib/strings.ar";
 
 type JoinFormProps = {
@@ -23,30 +23,35 @@ type JoinFormProps = {
 };
 
 export function JoinForm({ code }: JoinFormProps) {
-  const router = useRouter();
   const [mode, setMode] = useState<"signup" | "signin">("signup");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isSending, startTransition] = useTransition();
+  const [leaving, setLeaving] = useState(false);
+  const isPending = isSending || leaving;
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result =
-        mode === "signup"
-          ? await signUpAndJoin(code, { fullName, email, password })
-          : await signInAndJoin(code, { email, password });
+      try {
+        const result =
+          mode === "signup"
+            ? await signUpAndJoin(code, { fullName, email, password })
+            : await signInAndJoin(code, { email, password });
 
-      if (!result.ok) {
-        setError(result.error);
-        return;
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+
+        setLeaving(true);
+        loadDocument("/courses");
+      } catch {
+        setError("unexpected");
       }
-
-      router.push("/courses");
-      router.refresh();
     });
   }
 

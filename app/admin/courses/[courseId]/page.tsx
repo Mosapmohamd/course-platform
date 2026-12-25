@@ -10,11 +10,45 @@ import {
   CourseDetailsForm,
   LessonsManager,
 } from "./course-editor";
+import type { ActivityItem } from "./lesson-activities";
 import type { MaterialItem } from "./lesson-materials";
 
 export const instant = false;
 
 const uuidSchema = z.string().uuid();
+
+async function loadActivities(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  lessonIds: string[]
+) {
+  const activities: Record<string, ActivityItem[]> = {};
+  if (lessonIds.length === 0) return { activities, activitiesError: false };
+
+  const { data, error } = await supabase
+    .from("activities")
+    .select("id, lesson_id, kind, title, instructions, position, max_points, accepts_text, accepts_files")
+    .in("lesson_id", lessonIds)
+    .order("position")
+    .order("created_at")
+    .order("id");
+  if (error) {
+    console.error("AdminCoursePage: failed to load activities", error.code);
+    return { activities, activitiesError: true };
+  }
+  for (const row of data) {
+    (activities[row.lesson_id] ??= []).push({
+      id: row.id,
+      kind: row.kind as ActivityItem["kind"],
+      title: row.title,
+      instructions: row.instructions,
+      position: row.position,
+      maxPoints: Number(row.max_points),
+      acceptsText: row.accepts_text,
+      acceptsFiles: row.accepts_files,
+    });
+  }
+  return { activities, activitiesError: false };
+}
 
 async function loadMaterials(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -143,6 +177,11 @@ export default async function AdminCoursePage({
     (lessons ?? []).map((lesson) => lesson.id)
   );
 
+  const { activities, activitiesError } = await loadActivities(
+    supabase,
+    (lessons ?? []).map((lesson) => lesson.id)
+  );
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -167,6 +206,8 @@ export default async function AdminCoursePage({
         loadError={Boolean(lessonsError)}
         materials={materials}
         materialsError={materialsError}
+        activities={activities}
+        activitiesError={activitiesError}
       />
 
       <CourseCohortsSection

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import {
   setJoinOpen,
 } from "@/lib/actions/cohorts";
 import type { ErrorCode } from "@/lib/errors";
+import { textDirection } from "@/lib/direction";
 import { AR } from "@/lib/strings.ar";
 
 export type CohortLessonOption = {
@@ -396,7 +398,7 @@ function SessionEditForm({
             className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {lessons.map((lesson) => (
-              <option key={lesson.id} value={lesson.id}>
+              <option key={lesson.id} value={lesson.id} dir={textDirection(lesson.title)}>
                 {lesson.title}
               </option>
             ))}
@@ -556,7 +558,7 @@ export function SessionsSection({
               >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1">
-                    <p className="font-medium">{session.lessonTitle}</p>
+                    <p dir={textDirection(session.lessonTitle)} className="font-medium">{session.lessonTitle}</p>
                     <p className="text-sm text-muted-foreground">
                       {AR.admin.sessionFrom} {session.startsAtFormatted} —{" "}
                       {AR.admin.sessionTo} {session.endsAtFormatted}
@@ -570,6 +572,12 @@ export function SessionsSection({
                     >
                       {session.effectiveMeetUrl}
                     </a>
+                    <Link
+                      href={`/admin/sessions/${session.id}`}
+                      className="block text-sm font-medium text-primary underline underline-offset-4"
+                    >
+                      {AR.activities.sessionLink}
+                    </Link>
                   </div>
 
                   {!lessonsLoadError && editingId !== session.id && (
@@ -642,7 +650,7 @@ export function SessionsSection({
                     className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     {unscheduledLessons.map((lesson) => (
-                      <option key={lesson.id} value={lesson.id}>
+                      <option key={lesson.id} value={lesson.id} dir={textDirection(lesson.title)}>
                         {lesson.title}
                       </option>
                     ))}

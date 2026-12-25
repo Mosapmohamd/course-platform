@@ -18,6 +18,7 @@ import {
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/client";
 import { uploadWithProgress } from "@/lib/upload";
+import { cn } from "@/lib/utils";
 
 type Visibility = "always" | "after_session" | "admin_only";
 
@@ -35,7 +36,7 @@ export type MaterialItem = {
 
 const VISIBILITIES: Visibility[] = ["always", "after_session", "admin_only"];
 
-const linkStyle = buttonVariants({ variant: "outline", size: "sm" });
+const linkStyle = cn(buttonVariants({ variant: "outline", size: "sm" }));
 
 /** What is already saved, in the shape saveMaterial expects. */
 function sourceOf(material: MaterialItem) {

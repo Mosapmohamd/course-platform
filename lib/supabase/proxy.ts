@@ -61,6 +61,43 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   const pathname = request.nextUrl.pathname;
+  const redirectToLogin = () => {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("next", pathname);
+    return withCookies(NextResponse.redirect(login), supabaseResponse);
+  };
+
+  const studentSessionMatch = /^\/s\/([^/]+)$/.exec(pathname);
+  const adminSessionMatch = /^\/admin\/sessions\/([^/]+)$/.exec(pathname);
+  if ((studentSessionMatch || adminSessionMatch) && !data?.claims?.sub) {
+    return redirectToLogin();
+  }
+
+  // A real 404 for a session this student is not in. A failed read passes
+  // through, so the page shows a load error instead.
+  if (studentSessionMatch) {
+    const sessionId = studentSessionMatch[1];
+    if (!UUID_RE.test(sessionId)) {
+      return rewriteNotFound(request, supabaseResponse);
+    }
+    const session = await supabase.from("sessions").select("cohort_id").eq("id", sessionId).maybeSingle();
+    if (!session.error && !session.data) {
+      return rewriteNotFound(request, supabaseResponse);
+    }
+    if (session.data) {
+      const enrollment = await supabase
+        .from("enrollments")
+        .select("id")
+        .eq("cohort_id", session.data.cohort_id)
+        .eq("user_id", data!.claims.sub)
+        .eq("status", "active")
+        .maybeSingle();
+      if (!enrollment.error && !enrollment.data) {
+        return rewriteNotFound(request, supabaseResponse);
+      }
+    }
+  }
+
   if (
     (pathname === "/admin" || pathname.startsWith("/admin/")) &&
     data?.claims?.sub
@@ -80,6 +117,26 @@ export async function updateSession(request: NextRequest) {
     if (profileDecision === "passthrough") {
       console.error("proxy: failed to read profile", profileError?.code);
     } else {
+      if (adminSessionMatch) {
+        const sessionId = adminSessionMatch[1];
+        if (!UUID_RE.test(sessionId)) {
+          return rewriteNotFound(request, supabaseResponse);
+        }
+        const { data: session, error: sessionError } = await supabase
+          .from("sessions")
+          .select("id, cohorts!inner(courses!inner(owner_id))")
+          .eq("id", sessionId)
+          .eq("cohorts.courses.owner_id", userId)
+          .maybeSingle();
+        const sessionDecision = decideOwnedResourceAccess(session, sessionError);
+        if (sessionDecision === "not_found") {
+          return rewriteNotFound(request, supabaseResponse);
+        }
+        if (sessionDecision === "passthrough") {
+          console.error("proxy: failed to read session", sessionError?.code);
+        }
+      }
+
       const courseMatch = /^\/admin\/courses\/([^/]+)$/.exec(pathname);
       if (courseMatch) {
         const courseId = courseMatch[1];
@@ -130,9 +187,7 @@ export async function updateSession(request: NextRequest) {
   if (viewMatch) {
     const materialId = viewMatch[1];
     if (!data?.claims?.sub) {
-      const login = new URL("/login", request.url);
-      login.searchParams.set("next", pathname);
-      return withCookies(NextResponse.redirect(login), supabaseResponse);
+      return redirectToLogin();
     }
     if (!UUID_RE.test(materialId)) {
       return rewriteNotFound(request, supabaseResponse);

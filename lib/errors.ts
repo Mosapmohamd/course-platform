@@ -19,6 +19,22 @@ export type ErrorCode =
   | "bad_file_type"
   | "file_too_large"
   | "missing_file"
+  | "not_authenticated"
+  | "not_enrolled"
+  | "activity_closed"
+  | "already_graded"
+  | "deadline_passed"
+  | "bad_file"
+  | "text_not_allowed"
+  | "files_not_allowed"
+  | "empty_answer"
+  | "too_many_files"
+  | "answer_file_too_large"
+  | "upload_failed"
+  | "result_unknown"
+  | "due_required"
+  | "activity_in_use"
+  | "nothing_accepted"
   | "unexpected";
 
 export type ActionResult<T = void> =

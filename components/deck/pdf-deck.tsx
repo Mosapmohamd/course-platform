@@ -2,6 +2,7 @@
 
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
+import { focusIfPresenting } from "@/components/deck/present-button";
 import { Button } from "@/components/ui/button";
 import { AR } from "@/lib/strings.ar";
 
@@ -13,6 +14,7 @@ const PREVIOUS_KEYS = ["ArrowRight", "PageUp"];
 export function PdfDeck({ fileUrl }: { fileUrl: string }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -46,6 +48,10 @@ export function PdfDeck({ fileUrl }: { fileUrl: string }) {
       setPdf(null);
     };
   }, [fileUrl]);
+
+  useEffect(() => {
+    if (pdf && rootRef.current) focusIfPresenting(rootRef.current);
+  }, [pdf]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -105,6 +111,7 @@ export function PdfDeck({ fileUrl }: { fileUrl: string }) {
 
   return (
     <div
+      ref={rootRef}
       data-deck-focus
       tabIndex={-1}
       className="flex min-h-0 w-full flex-1 flex-col outline-none"

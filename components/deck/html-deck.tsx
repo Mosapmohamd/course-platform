@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { focusIfPresenting } from "@/components/deck/present-button";
 import { patchDeckHtml } from "@/lib/deck-html";
 import { AR } from "@/lib/strings.ar";
 
@@ -42,6 +43,7 @@ export function HtmlDeck({ fileUrl }: { fileUrl: string }) {
       sandbox={SANDBOX}
       allow="fullscreen"
       srcDoc={html}
+      onLoad={(event) => focusIfPresenting(event.currentTarget)}
       className="h-full w-full flex-1 border-0 bg-white"
     />
   );
