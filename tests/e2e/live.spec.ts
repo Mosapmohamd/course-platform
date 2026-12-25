@@ -339,6 +339,17 @@ test.describe.serial("session page, live refresh and messages", () => {
     await page.locator(`a[href="/s/${sessionId}"]`).click();
     await expect.poll(() => asked).toBeGreaterThan(0);
 
+    // Nothing changes, so the next answer must not re-render the page.
+    await expect(page.getByTestId("join-meet")).toBeVisible();
+    let rendered = 0;
+    page.on("request", (request) => {
+      if (request.headers()["rsc"] && request.url().includes(`/s/${sessionId}`)) rendered += 1;
+    });
+    const first = asked;
+    await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(first);
+    await page.waitForTimeout(1_000);
+    expect(rendered).toBe(0);
+
     const setVisibility = (state: "hidden" | "visible") =>
       page.evaluate((value) => {
         Object.defineProperty(document, "visibilityState", { configurable: true, get: () => value });
