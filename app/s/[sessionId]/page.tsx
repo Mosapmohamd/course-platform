@@ -145,6 +145,7 @@ export default async function StudentSessionPage({
                                 id: f.id,
                                 path: f.storage_path,
                                 name: f.name,
+                                size: f.size_bytes,
                               })),
                             }
                           : null;
@@ -183,6 +184,7 @@ export default async function StudentSessionPage({
                                   key={`${user.id}:${id}`}
                                   sessionActivityId={id}
                                   userId={user.id}
+                                  studentName={user.fullName}
                                   acceptsText={activity.accepts_text}
                                   acceptsFiles={activity.accepts_files}
                                   closed={closed_at !== null}

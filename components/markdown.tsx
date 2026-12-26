@@ -60,12 +60,18 @@ const components: Components = {
     ) : null,
 };
 
-export function Markdown({ source }: { source: string }) {
+// For a student's text: nothing is asked of another site.
+const withoutImages: Components = {
+  ...components,
+  img: ({ alt }) => <span>{alt}</span>,
+};
+
+export function Markdown({ source, images = true }: { source: string; images?: boolean }) {
   return (
     <div className="min-w-0 space-y-2 text-sm [overflow-wrap:anywhere]">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        components={components}
+        components={images ? components : withoutImages}
         urlTransform={(url) => (WEB_URL.test(url) ? url : "")}
       >
         {source}

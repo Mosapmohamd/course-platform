@@ -331,7 +331,7 @@ test.describe.serial("exercises, tasks and answers", () => {
       name: "حل 2.py", mimeType: "text/x-python", buffer: Buffer.from("print(2)"),
     });
     await box.getByRole("button", { name: "حدّث الإجابة" }).click();
-    await expect(box.getByRole("link", { name: "حل 2.py" })).toBeVisible();
+    await expect(box.getByRole("link", { name: "تحميل حل 2.py" })).toBeVisible();
     await expect.poll(async () => (await storedPaths(ID.s1)).length).toBe(1);
     expect((await storedPaths(ID.s1))[0]).not.toBe(first);
 
@@ -362,7 +362,7 @@ test.describe.serial("exercises, tasks and answers", () => {
     await expect(mine.getByText("<script>window.__xss=1</script>")).toBeVisible();
     expect(await xss(page)).toBeUndefined();
     const download = page.waitForEvent("download");
-    await mine.getByRole("link", { name: "حل 2.py" }).click();
+    await mine.getByRole("link", { name: "تحميل حل 2.py" }).click();
     expect((await download).suggestedFilename()).toBe("حل 2.py");
     await page.close();
   });

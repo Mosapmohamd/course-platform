@@ -112,7 +112,7 @@ async function loadWork(supabase: SupabaseClient<Database>, sessionId: string, u
   const answers = await supabase
     .from("submissions")
     .select(
-      "session_activity_id, body, submitted_at, is_late, submission_files(id, storage_path, name), grades(submission_id)"
+      "session_activity_id, body, submitted_at, is_late, submission_files(id, storage_path, name, size_bytes), grades(submission_id)"
     )
     .eq("user_id", userId)
     .in("session_activity_id", opened.data.map((row) => row.id));

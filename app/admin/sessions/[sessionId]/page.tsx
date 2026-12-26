@@ -103,7 +103,7 @@ export default async function AdminSessionPage({
 
   const submissions = await supabase
     .from("submissions")
-    .select("session_activity_id, user_id, body, submitted_at, is_late, submission_files(id, name)")
+    .select("session_activity_id, user_id, body, submitted_at, is_late, submission_files(id, name, size_bytes)")
     .in("session_activity_id", opened.data.map((row) => row.id));
   if (submissions.error) return loadFailed(submissions.error, admin.fullName);
 
@@ -129,7 +129,7 @@ export default async function AdminSessionPage({
                 body: answer.body,
                 submittedAt: formatCairo(answer.submitted_at),
                 isLate: answer.is_late,
-                files: answer.submission_files,
+                files: answer.submission_files.map((f) => ({ id: f.id, name: f.name, size: f.size_bytes })),
               }
             : null,
         };

@@ -1,4 +1,5 @@
 import { LinkedText } from "@/components/linked-text";
+import { SubmittedFiles } from "@/components/preview/submitted-files";
 import { AR } from "@/lib/strings.ar";
 
 export type StudentWork = {
@@ -9,7 +10,7 @@ export type StudentWork = {
     body: string;
     submittedAt: string;
     isLate: boolean;
-    files: { id: string; name: string }[];
+    files: { id: string; name: string; size: number | null }[];
   } | null;
 };
 
@@ -54,19 +55,7 @@ export function SubmissionsList({ rows }: { rows: StudentWork[] }) {
                 <div className="space-y-2 border-t p-2">
                   <p className="text-sm text-muted-foreground">{row.answer.submittedAt}</p>
                   {row.answer.body && <LinkedText text={row.answer.body} />}
-                  <ul className="space-y-1">
-                    {row.answer.files.map((file) => (
-                      <li key={file.id}>
-                        <a
-                          href={`/files/submission/${file.id}`}
-                          dir="auto"
-                          className="text-sm text-primary underline [overflow-wrap:anywhere]"
-                        >
-                          {file.name}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                  <SubmittedFiles files={row.answer.files} studentName={row.name} />
                 </div>
               )}
             </details>

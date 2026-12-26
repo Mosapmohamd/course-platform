@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LinkedText } from "@/components/linked-text";
+import { SubmittedFiles } from "@/components/preview/submitted-files";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -21,7 +22,7 @@ export type SavedAnswer = {
   body: string;
   submittedAt: string;
   isLate: boolean;
-  files: { id: string; path: string; name: string }[];
+  files: { id: string; path: string; name: string; size: number | null }[];
 };
 
 function browserDeps(sessionActivityId: string): SubmitDeps {
@@ -59,7 +60,7 @@ function browserDeps(sessionActivityId: string): SubmitDeps {
 async function readSaved(sessionActivityId: string, userId: string): Promise<SavedAnswer | null> {
   const { data } = await createClient()
     .from("submissions")
-    .select("body, submitted_at, is_late, submission_files(id, storage_path, name)")
+    .select("body, submitted_at, is_late, submission_files(id, storage_path, name, size_bytes)")
     .eq("session_activity_id", sessionActivityId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -68,7 +69,12 @@ async function readSaved(sessionActivityId: string, userId: string): Promise<Sav
     body: data.body,
     submittedAt: data.submitted_at,
     isLate: data.is_late,
-    files: data.submission_files.map((f) => ({ id: f.id, path: f.storage_path, name: f.name })),
+    files: data.submission_files.map((f) => ({
+      id: f.id,
+      path: f.storage_path,
+      name: f.name,
+      size: f.size_bytes,
+    })),
   };
 }
 
@@ -77,6 +83,7 @@ const noSubscription = () => () => {};
 export function AnswerForm({
   sessionActivityId,
   userId,
+  studentName,
   acceptsText,
   acceptsFiles,
   closed,
@@ -86,6 +93,7 @@ export function AnswerForm({
 }: {
   sessionActivityId: string;
   userId: string;
+  studentName: string;
   acceptsText: boolean;
   acceptsFiles: boolean;
   closed: boolean;
@@ -123,7 +131,7 @@ export function AnswerForm({
   const savedBody = saved?.body ?? "";
   const text = typed ?? draft ?? savedBody;
   const unsent = acceptsText && text !== savedBody;
-  const kept = (saved?.files ?? []).filter((file) => !dropped.includes(file.path));
+  const kept = (saved?.files ?? []).filter((file) => !dropped.includes(file.id));
   const fileError = checkAnswerFiles(kept.length, added);
   const readOnly = closed || graded || (pastDue && saved !== null);
   const id = `answer-${sessionActivityId}`;
@@ -174,16 +182,6 @@ export function AnswerForm({
     }
   }
 
-  const fileLink = (file: SavedAnswer["files"][number]) => (
-    <a
-      href={`/files/submission/${file.id}`}
-      dir="auto"
-      className="inline-flex min-h-11 min-w-0 items-center text-primary underline [overflow-wrap:anywhere]"
-    >
-      {file.name}
-    </a>
-  );
-
   return (
     <div className="space-y-3 border-t pt-3">
       {saved && (
@@ -223,13 +221,7 @@ export function AnswerForm({
       {readOnly ? (
         <>
           {saved?.body && <LinkedText text={saved.body} />}
-          {saved && saved.files.length > 0 && (
-            <ul className="space-y-1">
-              {saved.files.map((file) => (
-                <li key={file.id}>{fileLink(file)}</li>
-              ))}
-            </ul>
-          )}
+          {saved && <SubmittedFiles files={saved.files} studentName={studentName} />}
           {unsent && text.trim() && (
             <div className="space-y-1 rounded-[10px] border border-dashed border-input p-2">
               <p className="text-sm text-amber-800">{AR.activities.notSent}</p>
@@ -259,25 +251,22 @@ export function AnswerForm({
           )}
           {acceptsFiles && (
             <div className="space-y-1.5">
-              {kept.length > 0 && (
-                <ul className="space-y-1">
-                  {kept.map((file) => (
-                    <li key={file.id} className="flex items-center justify-between gap-2">
-                      {fileLink(file)}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={sending}
-                        aria-label={`${AR.activities.removeFile} ${file.name}`}
-                        onClick={() => setDropped((paths) => [...paths, file.path])}
-                      >
-                        {AR.activities.removeFile}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <SubmittedFiles
+                files={kept}
+                studentName={studentName}
+                action={(file) => (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={sending}
+                    aria-label={`${AR.activities.removeFile} ${file.name}`}
+                    onClick={() => setDropped((ids) => [...ids, file.id])}
+                  >
+                    {AR.activities.removeFile}
+                  </Button>
+                )}
+              />
               <Label htmlFor={`${id}-files`}>{AR.activities.filesLabel}</Label>
               {chosen.length > 0 && (
                 <ul className="space-y-1">
