@@ -526,6 +526,8 @@ test.describe.serial("materials, viewer and presenter", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     for (const url of [`/admin/courses/${courseId}`, `/view/${material.html}`, `/view/${material.pdf}`]) {
       await page.goto(url);
+      // An earlier test ended the session, so the lesson's row starts closed.
+      if (!url.startsWith("/view")) await page.locator('[aria-controls^="lesson-panel-"]').first().click();
       await expect(page.getByTestId(url.startsWith("/view") ? "deck-container" : "material-row").first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
     }

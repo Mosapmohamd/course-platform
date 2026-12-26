@@ -248,6 +248,12 @@ test.describe.serial("the new look and the session list", () => {
       await page.close();
     } finally {
       sql("alter table public.sessions rename column ends_at_hidden to ends_at");
+      // The API keeps its own copy of the schema: wait until it has the column again.
+      sql("notify pgrst, 'reload schema'");
+      await expect.poll(async () => (await api.from("sessions").select("ends_at").limit(1)).error).toBeNull();
+      await expect
+        .poll(async () => (await api.from("sessions").update({ ends_at: iso(HOUR) }).eq("id", crypto.randomUUID())).error)
+        .toBeNull();
     }
   });
 
