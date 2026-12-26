@@ -16,9 +16,9 @@ function env(name: string): string {
   return "";
 }
 
-const SITE = (env("SITE_URL") || "http://127.0.0.1:3000").replace(/\/+$/, "");
 const ID = {
   admin1: "00000000-0000-4000-8000-000000000101",
+  admin2: "00000000-0000-4000-8000-000000000102",
   s1: "00000000-0000-4000-8000-000000000201",
   s2: "00000000-0000-4000-8000-000000000202",
   s3: "00000000-0000-4000-8000-000000000203",
@@ -54,11 +54,6 @@ async function insert<T = { id: string }>(api: SupabaseClient, table: string, ro
   const { data, error } = await api.from(table).insert(row).select().single();
   if (error) throw new Error(`${table}: ${error.message}`);
   return data as T;
-}
-
-async function update(api: SupabaseClient, table: string, id: string, values: object) {
-  const { error } = await api.from(table).update(values).eq("id", id);
-  if (error) throw new Error(`${table}: ${error.message}`);
 }
 
 let api: SupabaseClient;
@@ -173,7 +168,7 @@ test.describe.serial("attendance", () => {
   test("the admin sees when students count as late, before starting", async () => {
     const page = await open(admin, `/admin/sessions/${sessionId}`);
     await expect(panel(page).getByTestId("late-info")).toContainText(
-      formatCairo(new Date(Date.parse(startsAt) + 15 * 60_000))
+      formatCairo(new Date(Date.parse(startsAt) + 15 * 60_000).toISOString())
     );
     await expect(panel(page).getByTestId("late-warning")).toHaveCount(0);
     await expect(page.getByTestId("attendance-row")).toHaveCount(3);
