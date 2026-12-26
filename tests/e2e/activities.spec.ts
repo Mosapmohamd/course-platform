@@ -439,6 +439,9 @@ test.describe.serial("exercises, tasks and answers", () => {
     await expect(box.getByText("بعد القفل")).toBeVisible();
 
     await adminCard(adminPage, "تمرين الجمع").getByRole("button", { name: "فتح" }).click();
+    // Wait for the reopening itself: the count below is true while it is closed too,
+    // and closing the page early leaves the activity closed for the later tests.
+    await expect(adminCard(adminPage, "تمرين الجمع").getByRole("button", { name: "قفل" })).toBeVisible();
     await expect(adminCard(adminPage, "تمرين الجمع").getByTestId("counts")).toContainText("سلّم: 1");
     await adminPage.close();
     await page.close();

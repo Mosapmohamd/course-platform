@@ -1,7 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page, type FileChooser } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 function env(name: string): string {
@@ -342,10 +342,18 @@ test.describe("choosing files and text direction", () => {
     expect(size === null || size.width <= 1).toBe(true);
 
     const button = box.getByRole("button", { name: "اختار ملفات" });
-    await button.focus();
-    const picker = page.waitForEvent("filechooser");
-    await page.keyboard.press("Enter");
-    await (await picker).setFiles(file("من الكيبورد.txt"));
+    // The button is on screen before React is listening to it, so press until it answers.
+    const picker = await (async () => {
+      let chooser: FileChooser | undefined;
+      await expect(async () => {
+        const next = page.waitForEvent("filechooser", { timeout: 1_000 });
+        await button.focus();
+        await page.keyboard.press("Enter");
+        chooser = await next;
+      }).toPass();
+      return chooser!;
+    })();
+    await picker.setFiles(file("من الكيبورد.txt"));
     await expect(box.getByTestId("chosen-file")).toContainText("من الكيبورد.txt");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
     await page.close();

@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CopyMessage } from "@/components/copy-message";
+import { KeepLastGood } from "@/components/keep-last-good";
+import { SessionLive } from "@/components/session-live";
 import { SubmissionsList, type StudentWork } from "@/components/submissions-list";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid } from "@/lib/files";
 import { textDirection } from "@/lib/direction";
+import { buildMessage, type MessageData } from "@/lib/messages";
+import { getSiteUrl } from "@/lib/site-url";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 import { formatCairo, utcToCairoLocal } from "@/lib/time";
@@ -13,13 +18,26 @@ import { ActivityControls } from "./activity-controls";
 
 export const instant = false;
 
-function LoadError({ error }: { error: { code?: string } }) {
-  console.error("AdminSessionPage: failed to load", error.code);
+function Frame({ failed, children }: { failed: boolean; children?: React.ReactNode }) {
   return (
-    <Alert variant="destructive">
-      <AlertDescription>{AR.activities.loadError}</AlertDescription>
-    </Alert>
+    <KeepLastGood
+      failed={failed}
+      error={
+        <Alert variant="destructive">
+          <AlertDescription>{AR.activities.loadError}</AlertDescription>
+        </Alert>
+      }
+    >
+      {children}
+    </KeepLastGood>
   );
+}
+
+// Called as a function, not rendered as <LoadError />: the root element must stay a
+// Frame in both states, or React drops the page and what is typed in it.
+function loadFailed(error: { code?: string }) {
+  console.error("AdminSessionPage: failed to load", error.code);
+  return <Frame failed />;
 }
 
 export default async function AdminSessionPage({
@@ -32,6 +50,8 @@ export default async function AdminSessionPage({
   if (!isUuid(sessionId)) notFound();
 
   const supabase = await createClient();
+  // Read first: a change made while the rest loads then shows up as a new hash.
+  const pulse = await supabase.rpc("session_pulse", { p_session_id: sessionId });
   const session = await supabase
     .from("sessions")
     .select(
@@ -40,7 +60,7 @@ export default async function AdminSessionPage({
     .eq("id", sessionId)
     .eq("cohorts.courses.owner_id", admin.id)
     .maybeSingle();
-  if (session.error) return <LoadError error={session.error} />;
+  if (session.error) return loadFailed(session.error);
   if (!session.data) notFound();
   const { cohort_id: cohortId, lesson_id: lessonId } = session.data;
 
@@ -59,15 +79,15 @@ export default async function AdminSessionPage({
       .eq("cohort_id", cohortId)
       .order("joined_at"),
   ]);
-  if (activities.error) return <LoadError error={activities.error} />;
-  if (opened.error) return <LoadError error={opened.error} />;
-  if (enrollments.error) return <LoadError error={enrollments.error} />;
+  if (activities.error) return loadFailed(activities.error);
+  if (opened.error) return loadFailed(opened.error);
+  if (enrollments.error) return loadFailed(enrollments.error);
 
   const submissions = await supabase
     .from("submissions")
     .select("session_activity_id, user_id, body, submitted_at, is_late, submission_files(id, name)")
     .in("session_activity_id", opened.data.map((row) => row.id));
-  if (submissions.error) return <LoadError error={submissions.error} />;
+  if (submissions.error) return loadFailed(submissions.error);
 
   function rowsFor(sessionActivityId: string): StudentWork[] {
     const answers = new Map(
@@ -95,50 +115,88 @@ export default async function AdminSessionPage({
       });
   }
 
+  const siteUrl = getSiteUrl();
+  const message: MessageData | null = siteUrl
+    ? {
+        sessionTitle: session.data.lessons?.title ?? "",
+        when: formatCairo(session.data.starts_at),
+        url: `${siteUrl}/s/${sessionId}`,
+      }
+    : null;
+
   return (
-    <div className="min-w-0 space-y-4">
-      <Link href={`/admin/cohorts/${cohortId}`} className="text-sm text-muted-foreground hover:underline">
-        ← {session.data.cohorts.name}
-      </Link>
-      <div>
-        <h1 dir={textDirection(session.data.lessons?.title ?? "")} className="text-2xl font-semibold">{session.data.lessons?.title}</h1>
-        <p className="text-sm text-muted-foreground">{formatCairo(session.data.starts_at)}</p>
-      </div>
-      {activities.data.length === 0 && (
-        <p className="text-sm text-muted-foreground">{AR.activities.noneInLesson}</p>
-      )}
-      {activities.data.map((activity) => {
-        const row = opened.data.find((o) => o.activity_id === activity.id);
-        const isOpen = Boolean(row && !row.closed_at);
-        return (
-          <Card key={activity.id} data-testid="session-activity" className="min-w-0">
-            <CardHeader>
-              <p className="text-xs text-muted-foreground">
-                {AR.activities.kinds[activity.kind as "exercise" | "task"]} ·{" "}
-                {!row ? AR.activities.stateNew : isOpen ? AR.activities.stateOpen : AR.activities.stateClosed}
-              </p>
-              <CardTitle dir={textDirection(activity.title)} className="text-base">{activity.title}</CardTitle>
-              {row?.due_at && (
-                <p className="text-sm">
-                  {AR.activities.deadline}: {formatCairo(row.due_at)}
+    <Frame failed={false}>
+      <div className="min-w-0 space-y-4">
+        <SessionLive sessionId={sessionId} renderedHash={pulse.error ? null : pulse.data} />
+        <Link href={`/admin/cohorts/${cohortId}`} className="text-sm text-muted-foreground hover:underline">
+          ← {session.data.cohorts.name}
+        </Link>
+        <div>
+          <h1 dir={textDirection(session.data.lessons?.title ?? "")} className="text-2xl font-semibold">{session.data.lessons?.title}</h1>
+          <p className="text-sm text-muted-foreground">{formatCairo(session.data.starts_at)}</p>
+        </div>
+        <section className="space-y-2">
+          <h2 className="text-base font-semibold">{AR.messages.heading}</h2>
+          {message ? (
+            <div className="flex flex-wrap items-start gap-2">
+              <CopyMessage label={AR.messages.today} text={buildMessage("today", message)} />
+              <CopyMessage label={AR.messages.starting} text={buildMessage("starting", message)} />
+            </div>
+          ) : (
+            <p className="text-sm text-destructive">{AR.admin.siteUrlMissing}</p>
+          )}
+        </section>
+        {activities.data.length === 0 && (
+          <p className="text-sm text-muted-foreground">{AR.activities.noneInLesson}</p>
+        )}
+        {activities.data.map((activity) => {
+          const row = opened.data.find((o) => o.activity_id === activity.id);
+          const isOpen = Boolean(row && !row.closed_at);
+          const work = row ? rowsFor(row.id) : [];
+          const missing = work.filter((student) => !student.removed && !student.answer).length;
+          const task =
+            message && isOpen && activity.kind === "task" && row?.due_at
+              ? { ...message, taskTitle: activity.title, due: formatCairo(row.due_at) }
+              : null;
+          return (
+            <Card key={activity.id} data-testid="session-activity" className="min-w-0">
+              <CardHeader>
+                <p className="text-xs text-muted-foreground">
+                  {AR.activities.kinds[activity.kind as "exercise" | "task"]} ·{" "}
+                  {!row ? AR.activities.stateNew : isOpen ? AR.activities.stateOpen : AR.activities.stateClosed}
                 </p>
-              )}
-            </CardHeader>
-            <CardContent className="min-w-0 space-y-3">
-              <ActivityControls
-                key={row?.closed_at ?? "open"}
-                sessionId={sessionId}
-                activityId={activity.id}
-                sessionActivityId={row?.id ?? null}
-                isOpen={isOpen}
-                needsDeadline={activity.kind === "task"}
-                previousDueLocal={row?.due_at ? utcToCairoLocal(row.due_at) : ""}
-              />
-              {row && <SubmissionsList rows={rowsFor(row.id)} />}
-            </CardContent>
-          </Card>
-        );
-      })}
-    </div>
+                <CardTitle dir={textDirection(activity.title)} className="text-base">{activity.title}</CardTitle>
+                {row?.due_at && (
+                  <p className="text-sm">
+                    {AR.activities.deadline}: {formatCairo(row.due_at)}
+                  </p>
+                )}
+              </CardHeader>
+              <CardContent className="min-w-0 space-y-3">
+                <ActivityControls
+                  key={row?.closed_at ?? "open"}
+                  sessionId={sessionId}
+                  activityId={activity.id}
+                  sessionActivityId={row?.id ?? null}
+                  isOpen={isOpen}
+                  needsDeadline={activity.kind === "task"}
+                  previousDueLocal={row?.due_at ? utcToCairoLocal(row.due_at) : ""}
+                />
+                {task && (
+                  <div className="flex flex-wrap items-start gap-2">
+                    <CopyMessage label={AR.messages.task} text={buildMessage("task", task)} />
+                    <CopyMessage
+                      label={`${AR.messages.reminder} (${AR.activities.missing}: ${missing})`}
+                      text={buildMessage("reminder", task)}
+                    />
+                  </div>
+                )}
+                {row && <SubmissionsList rows={work} />}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </Frame>
   );
 }
