@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { endAttendance, setAttendance, startAttendance } from "@/lib/actions/attendance";
-import { formatLeft, STATUSES, type RosterRow, type Status } from "@/lib/attendance";
+import { formatLeft, OPEN_FOR_MS, STATUSES, type RosterRow, type Status } from "@/lib/attendance";
 import { textDirection } from "@/lib/direction";
 import type { ActionResult, ErrorCode } from "@/lib/errors";
 import { AR } from "@/lib/strings.ar";
@@ -34,7 +34,7 @@ function useAction() {
   }
 
   const message = error && (
-    <p role="alert" className="text-sm text-destructive">
+    <p role="alert" className="text-destructive">
       {AR.errors[error]}
     </p>
   );
@@ -61,12 +61,12 @@ export function AttendanceAdmin({
 
   return (
     <section data-testid="attendance-admin" className="min-w-0 space-y-3">
-      <h2 className="text-base font-semibold">{t.heading}</h2>
+      <h2 className="text-xl font-bold">{t.heading}</h2>
       <p data-testid="late-info" className="text-sm text-muted-foreground">
         {t.lateAfter} {lateAt}
       </p>
       {late && (
-        <p data-testid="late-warning" className="text-sm font-medium text-amber-700">
+        <p data-testid="late-warning" className="text-sm font-medium text-amber-800">
           {t.lateNow}
         </p>
       )}
@@ -77,7 +77,7 @@ export function AttendanceAdmin({
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{AR.activities.noStudents}</p>
       ) : (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y rounded-2xl border">
           {rows.map((row) => (
             <Row key={row.userId} sessionId={sessionId} row={row} />
           ))}
@@ -125,7 +125,7 @@ function CodeControls({
       {latest && !open && <p className="text-sm font-medium">{t.expired}</p>}
       {open && (
         <div className="flex flex-wrap items-baseline gap-3">
-          <span dir="ltr" data-testid="attendance-code" className="font-mono text-4xl font-bold tracking-widest">
+          <span dir="ltr" data-testid="attendance-code" className="font-heading text-4xl font-bold tracking-widest text-primary">
             {latest.code}
           </span>
           <span dir="ltr" data-testid="attendance-left" className="text-lg tabular-nums">
@@ -158,11 +158,11 @@ function CodeControls({
         )}
       </div>
       {copied === "copied" && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           {AR.admin.copied}
         </p>
       )}
-      {copied === "refused" && <p className="text-xs">{AR.messages.copyManually}</p>}
+      {copied === "refused" && <p className="text-sm">{AR.messages.copyManually}</p>}
       {message}
       {showing && latest && (
         <CodeScreen code={latest.code} left={left} onClose={() => setShowing(false)} />
@@ -199,15 +199,26 @@ function CodeScreen({ code, left, onClose }: { code: string; left: number; onClo
     <div
       ref={screen}
       data-testid="code-screen"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background text-foreground"
+      className="on-blue fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-primary px-4 text-white"
     >
-      <p dir="ltr" className="font-mono font-bold leading-none" style={{ fontSize: "min(22vw, 40vh)" }}>
-        {code}
+      {/* Spans with nothing between them: the code still reads and copies as one number. */}
+      <p dir="ltr" className="font-heading leading-none font-extrabold" style={{ fontSize: "min(17vw, 36vh)" }}>
+        {Array.from(code, (digit, index) => (
+          <span key={`${index}:${digit}`} className="mx-[0.03em] inline-block animate-[tick_0.32s_var(--ease)]">
+            {digit}
+          </span>
+        ))}
       </p>
-      <p dir="ltr" className="tabular-nums" style={{ fontSize: "min(10vw, 15vh)" }}>
+      <p dir="ltr" className="font-heading font-bold tabular-nums" style={{ fontSize: "min(10vw, 15vh)" }}>
         {left > 0 ? formatLeft(left) : AR.attendance.expired}
       </p>
-      <Button type="button" variant="ghost" size="sm" className="absolute top-2 end-2" onClick={onClose}>
+      <div aria-hidden="true" className="h-3 w-[min(70vw,620px)] overflow-hidden rounded-full bg-primary-hover">
+        <div
+          className="h-full origin-right bg-white transition-transform duration-1000 ease-linear"
+          style={{ transform: `scaleX(${Math.max(0, Math.min(1, left / OPEN_FOR_MS))})` }}
+        />
+      </div>
+      <Button type="button" variant="deep" className="absolute top-3 start-3" onClick={onClose}>
         {AR.attendance.close}
       </Button>
     </div>
@@ -220,13 +231,13 @@ function Row({ sessionId, row }: { sessionId: string; row: RosterRow }) {
   return (
     <li data-testid="attendance-row" className="min-w-0 space-y-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span dir={textDirection(row.name)} className="min-w-0 break-words text-sm font-medium">
+        <span dir={textDirection(row.name)} className="text-right min-w-0 break-words text-sm font-medium">
           {row.name}
         </span>
         <span className="text-sm">
           <span data-testid="attendance-status">{t.statuses[row.status ?? "none"]}</span>
-          {row.source && <span className="text-xs text-muted-foreground"> · {t.sources[row.source]}</span>}
-          {row.removed && <span className="text-xs text-muted-foreground"> · {AR.activities.removed}</span>}
+          {row.source && <span className="text-sm text-muted-foreground"> · {t.sources[row.source]}</span>}
+          {row.removed && <span className="text-sm text-muted-foreground"> · {AR.activities.removed}</span>}
         </span>
       </div>
       {!row.removed && (

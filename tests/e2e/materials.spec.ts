@@ -154,7 +154,8 @@ test.describe.serial("materials, viewer and presenter", () => {
 
   async function openEditor(page: Page) {
     await page.goto(`/admin/courses/${courseId}`);
-    await expect(editorRow(page)).toBeVisible();
+    // Its lesson has no session, so its row starts closed.
+    await editorRow(page).locator('[aria-controls^="lesson-panel-"]').click();
   }
 
   async function uploadThroughEditor(

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { PageBody, PageHeader } from "@/components/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -33,11 +34,13 @@ export default async function AdminPage() {
   const coursesState = resolveQueryState(courses, coursesError);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">{AR.admin.coursesHeading}</h1>
-      </div>
-
+    <>
+      <PageHeader
+        userName={admin.fullName}
+        home={{ href: "/admin", label: AR.admin.heading }}
+        title={AR.admin.coursesHeading}
+      />
+      <PageBody>
       <CreateCourseForm />
 
       {coursesState.kind === "error" ? (
@@ -63,7 +66,7 @@ export default async function AdminPage() {
                     <CardTitle className="text-lg">
                       <Link
                         href={`/admin/courses/${course.id}`}
-                        className="hover:underline"
+                        className="inline-flex min-h-11 items-center hover:underline"
                       >
                         {course.title}
                       </Link>
@@ -72,10 +75,8 @@ export default async function AdminPage() {
                       <CardDescription>{course.description}</CardDescription>
                     )}
                   </div>
-                  <Link href={`/admin/courses/${course.id}`}>
-                    <Button variant="outline" size="sm">
-                      {AR.admin.openCourse}
-                    </Button>
+                  <Link href={`/admin/courses/${course.id}`} className={buttonVariants({ variant: "outline" })}>
+                    {AR.admin.openCourse}
                   </Link>
                 </CardHeader>
 
@@ -93,15 +94,15 @@ export default async function AdminPage() {
                         >
                           <Link
                             href={`/admin/cohorts/${cohort.id}`}
-                            className="font-medium hover:underline"
+                            className="inline-flex min-h-11 items-center font-semibold hover:underline"
                           >
                             {cohort.name}
                           </Link>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${
                               cohort.join_open
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-muted text-muted-foreground"
+                                ? "bg-muted text-primary"
+                                : "border text-muted-foreground"
                             }`}
                           >
                             {cohort.join_open
@@ -120,6 +121,7 @@ export default async function AdminPage() {
           })}
         </div>
       )}
-    </div>
+      </PageBody>
+    </>
   );
 }

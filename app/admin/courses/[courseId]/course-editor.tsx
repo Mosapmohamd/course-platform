@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { Check, ChevronDown } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -16,7 +17,10 @@ import { saveCohort } from "@/lib/actions/cohorts";
 import { moveLesson, saveCourse, saveLesson } from "@/lib/actions/courses";
 import type { ErrorCode } from "@/lib/errors";
 import { textDirection } from "@/lib/direction";
-import { AR } from "@/lib/strings.ar";
+import { defaultOpenLesson, lessonState, type SessionState } from "@/lib/session-state";
+import { AR, countLabel } from "@/lib/strings.ar";
+import { formatCairoClock, formatCairoDay } from "@/lib/time";
+import { cn } from "@/lib/utils";
 import { LessonActivities, type ActivityItem } from "./lesson-activities";
 import { LessonMaterials, type MaterialItem } from "./lesson-materials";
 
@@ -70,9 +74,9 @@ export function CourseDetailsForm({
   }
 
   return (
-    <Card>
+    <Card id="course-details">
       <CardHeader>
-        <CardTitle className="text-base">
+        <CardTitle>
           {AR.admin.courseDetailsHeading}
         </CardTitle>
       </CardHeader>
@@ -135,6 +139,114 @@ export function CourseDetailsForm({
   );
 }
 
+export type CourseSession = {
+  id: string;
+  lessonId: string;
+  cohortId: string;
+  startsAt: string;
+  endsAt: string;
+};
+
+function StateNode({ number, state }: { number: number; state: SessionState | "unscheduled" }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-state={state}
+      className={cn(
+        "relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border-4 bg-white font-heading font-bold",
+        state === "finished" && "border-primary bg-primary text-white animate-[pop_0.3s_var(--ease)]",
+        state === "running" && "border-live text-live-text",
+        state === "upcoming" && "border-primary text-primary",
+        state === "unscheduled" && "border-border text-muted-foreground"
+      )}
+    >
+      {state === "finished" ? <Check className="size-5" strokeWidth={3} /> : number}
+    </span>
+  );
+}
+
+function StateTag({ state }: { state: ReturnType<typeof lessonState<CourseSession>> }) {
+  if (state.kind === "finished") {
+    return <span className="font-semibold text-done">{AR.spine.finished}</span>;
+  }
+  if (state.kind === "running") {
+    return (
+      <span className="flex items-center gap-2 font-semibold text-live-text">
+        <span aria-hidden="true" className="live-dot" />
+        {AR.spine.running}
+      </span>
+    );
+  }
+  if (state.kind === "upcoming") {
+    return (
+      <span className="font-semibold text-primary">
+        {formatCairoDay(state.session.startsAt)}، {formatCairoClock(state.session.startsAt)}
+      </span>
+    );
+  }
+  return <span className="text-muted-foreground">{AR.spine.noDate}</span>;
+}
+
+/** When the lesson is taught: one line for each cohort of the course. */
+function LessonDates({
+  sessions,
+  cohorts,
+}: {
+  sessions: CourseSession[];
+  cohorts: CourseCohortItem[];
+}) {
+  if (cohorts.length === 0) {
+    return (
+      <a href="#cohorts" className={buttonVariants({ variant: "link" })}>
+        {AR.spine.noDate}
+      </a>
+    );
+  }
+  return (
+    <ul className="space-y-3">
+      {cohorts.map((cohort) => {
+        const session = sessions.find((s) => s.cohortId === cohort.id);
+        return (
+          <li key={cohort.id} data-testid="lesson-date" className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              {cohorts.length > 1 && (
+                <p dir={textDirection(cohort.name)} className="text-right font-semibold [overflow-wrap:anywhere]">
+                  {cohort.name}
+                </p>
+              )}
+              {session && (
+                <>
+                  <p className="font-bold">{formatCairoDay(session.startsAt)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {AR.admin.sessionFrom} {formatCairoClock(session.startsAt)} {AR.admin.sessionTo}{" "}
+                    {formatCairoClock(session.endsAt)}
+                  </p>
+                </>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {session ? (
+                <>
+                  <Link href={`/admin/sessions/${session.id}`} className={buttonVariants()}>
+                    {AR.spine.openSession}
+                  </Link>
+                  <Link href={`/admin/cohorts/${cohort.id}`} className={cn(buttonVariants({ variant: "outline" }))}>
+                    {AR.spine.editDate}
+                  </Link>
+                </>
+              ) : (
+                <Link href={`/admin/cohorts/${cohort.id}`} className={cn(buttonVariants({ variant: "outline" }))}>
+                  {AR.spine.noDate}
+                </Link>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function LessonsManager({
   courseId,
   lessons,
@@ -143,6 +255,9 @@ export function LessonsManager({
   materialsError,
   activities,
   activitiesError,
+  cohorts,
+  sessions,
+  now,
 }: {
   courseId: string;
   lessons: LessonItem[];
@@ -151,12 +266,19 @@ export function LessonsManager({
   materialsError: boolean;
   activities: Record<string, ActivityItem[]>;
   activitiesError: boolean;
+  cohorts: CourseCohortItem[];
+  /** null: the dates could not be read. */
+  sessions: CourseSession[] | null;
+  /** The server's time when the page was rendered. */
+  now: number;
 }) {
   const [newTitle, setNewTitle] = useState("");
   const [error, setError] = useState<ErrorCode | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [isPending, startTransition] = useTransition();
+  // Chosen once, so a save or a refresh never moves the open row.
+  const [openId, setOpenId] = useState(() => defaultOpenLesson(sessions ?? [], now));
 
   useEffect(() => {
     return () => {
@@ -217,159 +339,191 @@ export function LessonsManager({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{AR.admin.lessonsHeading}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {loadError ? (
-          <Alert variant="destructive">
-            <AlertDescription>{AR.admin.loadLessonsError}</AlertDescription>
-          </Alert>
-        ) : (
-          <>
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{AR.errors[error]}</AlertDescription>
-              </Alert>
-            )}
+    <section className="min-w-0 space-y-4">
+      <h2 className="text-xl font-bold">{AR.admin.lessonsHeading}</h2>
+      {loadError ? (
+        <Alert variant="destructive">
+          <AlertDescription>{AR.admin.loadLessonsError}</AlertDescription>
+        </Alert>
+      ) : (
+        <>
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{AR.errors[error]}</AlertDescription>
+            </Alert>
+          )}
+          {sessions === null && (
+            <Alert variant="destructive">
+              <AlertDescription>{AR.admin.loadSessionsError}</AlertDescription>
+            </Alert>
+          )}
 
-            <form
-              onSubmit={handleAdd}
-              noValidate
-              className="flex flex-col gap-3 sm:flex-row sm:items-end"
-            >
-              <div className="flex-1 space-y-2">
-                <Label htmlFor="new-lesson-title">
-                  {AR.admin.lessonTitleLabel}
-                </Label>
-                <Input
-                  id="new-lesson-title"
-                  name="title"
-                  type="text"
-                  placeholder={AR.admin.lessonTitlePlaceholder}
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  disabled={isPending}
-                  required
-                />
-              </div>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? AR.admin.addingLesson : AR.admin.addLessonSubmit}
-              </Button>
-            </form>
-
-            {lessons.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {AR.admin.lessonsEmpty}
-              </p>
-            ) : (
-              <ol className="space-y-3">
-                {lessons.map((lesson, idx) => (
-                  <li
-                    key={lesson.id}
-                    data-testid="lesson-row"
-                    className="space-y-3 rounded-lg border p-3"
-                  >
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      {editingId === lesson.id ? (
-                        <div className="flex flex-1 flex-wrap items-center gap-2">
-                          <Input
-                            aria-label={AR.admin.lessonTitleLabel}
-                            value={editingTitle}
-                            onChange={(e) => setEditingTitle(e.target.value)}
-                            disabled={isPending}
-                            className="min-w-0 flex-1"
-                          />
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={isPending}
-                            onClick={() => handleRename(lesson)}
+          {lessons.length === 0 ? (
+            <p className="text-muted-foreground">{AR.admin.lessonsEmpty}</p>
+          ) : (
+            <ol className="relative">
+              {/* The one line every lesson sits on. */}
+              <span aria-hidden="true" className="absolute inset-y-6 start-5 w-1 bg-border" />
+              {lessons.map((lesson, idx) => {
+                const own = sessions?.filter((s) => s.lessonId === lesson.id) ?? [];
+                const state = lessonState(own, now);
+                const open = openId === lesson.id;
+                const panel = `lesson-panel-${lesson.id}`;
+                const counts = [
+                  materialsError ? null : countLabel(AR.spine.files, materials[lesson.id]?.length ?? 0),
+                  activitiesError ? null : countLabel(AR.spine.exercises, activities[lesson.id]?.length ?? 0),
+                ].filter(Boolean);
+                return (
+                  <li key={lesson.id} data-testid="lesson-row" className="min-w-0">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={panel}
+                      onClick={() => setOpenId(open ? null : lesson.id)}
+                      className="flex min-h-20 w-full items-center gap-4 border-b py-3 text-start"
+                    >
+                      <StateNode number={idx + 1} state={sessions === null ? "unscheduled" : state.kind} />
+                      <span className="flex min-w-0 flex-1 flex-col gap-x-4 sm:flex-row sm:items-center sm:justify-between">
+                        <span className="min-w-0">
+                          <span
+                            dir={textDirection(lesson.title)}
+                            className={cn(
+                              "block text-right font-heading text-lg font-bold [overflow-wrap:anywhere]",
+                              open && "text-primary"
+                            )}
                           >
-                            {AR.admin.saveLessonSubmit}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={isPending}
-                            onClick={() => {
-                              setEditingId(null);
-                              setEditingTitle("");
-                            }}
-                          >
-                            {AR.admin.cancel}
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
-                            {idx + 1}
-                          </span>
-                          <span dir={textDirection(lesson.title)} className="truncate font-medium">
                             {lesson.title}
                           </span>
-                        </div>
-                      )}
-
-                      {editingId !== lesson.id && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={isPending || idx === 0}
-                            onClick={() => handleMove(lesson.id, "up")}
-                          >
-                            {AR.admin.moveUp}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={isPending || idx === lessons.length - 1}
-                            onClick={() => handleMove(lesson.id, "down")}
-                          >
-                            {AR.admin.moveDown}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={isPending}
-                            onClick={() => {
-                              setEditingId(lesson.id);
-                              setEditingTitle(lesson.title);
-                            }}
-                          >
-                            {AR.admin.renameLesson}
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="space-y-2 border-t pt-2.5 text-xs text-muted-foreground">
-                      <LessonMaterials
-                        courseId={courseId}
-                        lessonId={lesson.id}
-                        materials={materials[lesson.id] ?? []}
-                        loadError={materialsError}
+                          <span className="block text-sm text-muted-foreground">{counts.join("، ")}</span>
+                        </span>
+                        {sessions !== null && (
+                          <span data-testid="lesson-state" className="shrink-0 text-sm">
+                            <StateTag state={state} />
+                          </span>
+                        )}
+                      </span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={cn(
+                          "size-6 shrink-0 text-primary transition-transform duration-300",
+                          open && "rotate-180"
+                        )}
                       />
-                      <LessonActivities
-                        lessonId={lesson.id}
-                        activities={activities[lesson.id] ?? []}
-                        loadError={activitiesError}
-                      />
+                    </button>
+
+                    <div id={panel} className="fold" data-open={open || undefined} inert={!open}>
+                      <div>
+                        <div className="relative z-10 my-3 min-w-0 space-y-5 rounded-2xl bg-muted p-4 sm:ms-15 sm:p-5">
+                          {sessions !== null && <LessonDates sessions={own} cohorts={cohorts} />}
+                          <div className="grid min-w-0 gap-6 lg:grid-cols-[1.35fr_1fr]">
+                            <LessonMaterials
+                              courseId={courseId}
+                              lessonId={lesson.id}
+                              materials={materials[lesson.id] ?? []}
+                              loadError={materialsError}
+                            />
+                            <LessonActivities
+                              lessonId={lesson.id}
+                              activities={activities[lesson.id] ?? []}
+                              loadError={activitiesError}
+                            />
+                          </div>
+
+                          {editingId === lesson.id ? (
+                            <div className="flex flex-wrap items-center gap-2 border-t border-input pt-4">
+                              <Input
+                                aria-label={AR.admin.lessonTitleLabel}
+                                dir="auto"
+                                value={editingTitle}
+                                onChange={(e) => setEditingTitle(e.target.value)}
+                                disabled={isPending}
+                                className="min-w-0 flex-1 bg-white"
+                              />
+                              <Button type="button" disabled={isPending} onClick={() => handleRename(lesson)}>
+                                {AR.admin.saveLessonSubmit}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                disabled={isPending}
+                                onClick={() => {
+                                  setEditingId(null);
+                                  setEditingTitle("");
+                                }}
+                              >
+                                {AR.admin.cancel}
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap gap-2 border-t border-input pt-4">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setEditingId(lesson.id);
+                                  setEditingTitle(lesson.title);
+                                }}
+                                disabled={isPending}
+                              >
+                                {AR.admin.renameLesson}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isPending || idx === 0}
+                                onClick={() => handleMove(lesson.id, "up")}
+                              >
+                                {AR.admin.moveUp}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isPending || idx === lessons.length - 1}
+                                onClick={() => handleMove(lesson.id, "down")}
+                              >
+                                {AR.admin.moveDown}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </li>
-                ))}
-              </ol>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+                );
+              })}
+            </ol>
+          )}
+
+          <form
+            onSubmit={handleAdd}
+            noValidate
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          >
+            <div className="flex-1 space-y-2">
+              <Label htmlFor="new-lesson-title">
+                {AR.admin.lessonTitleLabel}
+              </Label>
+              <Input
+                id="new-lesson-title"
+                name="title"
+                type="text"
+                placeholder={AR.admin.lessonTitlePlaceholder}
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                disabled={isPending}
+                required
+              />
+            </div>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? AR.admin.addingLesson : AR.admin.addLessonSubmit}
+            </Button>
+          </form>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -409,9 +563,9 @@ export function CourseCohortsSection({
   }
 
   return (
-    <Card>
+    <Card id="cohorts">
       <CardHeader>
-        <CardTitle className="text-base">
+        <CardTitle>
           {AR.admin.cohortsForCourseHeading}
         </CardTitle>
       </CardHeader>
@@ -433,15 +587,15 @@ export function CourseCohortsSection({
               >
                 <Link
                   href={`/admin/cohorts/${cohort.id}`}
-                  className="font-medium hover:underline"
+                  className="inline-flex min-h-11 items-center font-semibold hover:underline"
                 >
                   {cohort.name}
                 </Link>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${
                     cohort.join_open
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-muted text-muted-foreground"
+                      ? "bg-muted text-primary"
+                      : "border text-muted-foreground"
                   }`}
                 >
                   {cohort.join_open

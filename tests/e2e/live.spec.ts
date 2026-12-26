@@ -176,7 +176,7 @@ test.describe.serial("session page, live refresh and messages", () => {
     return data.id as string;
   }
 
-  test("the page shows the meeting, then materials, then work, at 360 px", async () => {
+  test("the page shows the meeting, then attendance, work and materials, at 360 px", async () => {
     const page = await s1.newPage();
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(`/s/${sessionId}`);
@@ -191,8 +191,9 @@ test.describe.serial("session page, live refresh and messages", () => {
     expect((await join.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 
     const top = async (testId: string) => (await page.getByTestId(testId).boundingBox())!.y;
-    expect(await top("join-meet")).toBeLessThan(await top("materials-section"));
-    expect(await top("materials-section")).toBeLessThan(await top("work-section"));
+    expect(await top("join-meet")).toBeLessThan(await top("attendance-section"));
+    expect(await top("attendance-section")).toBeLessThan(await top("work-section"));
+    expect(await top("work-section")).toBeLessThan(await top("materials-section"));
 
     const rows = page.getByTestId("material-row");
     await expect(rows).toHaveCount(4);

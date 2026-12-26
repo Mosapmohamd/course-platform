@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { PageBody, PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { requireAdmin } from "@/lib/auth";
 import { getSiteUrl } from "@/lib/site-url";
@@ -32,6 +33,12 @@ export default async function AdminCohortPage({
     notFound();
   }
 
+  const header = {
+    userName: admin.fullName,
+    home: { href: "/admin", label: AR.admin.heading },
+  };
+  const crumb = "inline-flex min-h-11 items-center hover:underline";
+
   const supabase = await createClient();
   const { data: cohort, error: cohortError } = await supabase
     .from("cohorts")
@@ -45,17 +52,21 @@ export default async function AdminCohortPage({
   if (cohortError) {
     console.error("AdminCohortPage: failed to load cohort", cohortError.code);
     return (
-      <div className="space-y-4">
-        <Link
-          href="/admin"
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← {AR.admin.backToAdmin}
-        </Link>
-        <Alert variant="destructive">
-          <AlertDescription>{AR.admin.loadCohortError}</AlertDescription>
-        </Alert>
-      </div>
+      <>
+        <PageHeader
+          {...header}
+          eyebrow={
+            <Link href="/admin" className={`${crumb} text-sm`}>
+              ← {AR.admin.backToAdmin}
+            </Link>
+          }
+        />
+        <PageBody>
+          <Alert variant="destructive">
+            <AlertDescription>{AR.admin.loadCohortError}</AlertDescription>
+          </Alert>
+        </PageBody>
+      </>
     );
   }
 
@@ -142,23 +153,23 @@ export default async function AdminCohortPage({
     : cohort.courses;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <Link href="/admin" className="hover:underline">
-            {AR.admin.backToAdmin}
-          </Link>
-          <span>/</span>
-          <Link
-            href={`/admin/courses/${cohort.course_id}`}
-            className="hover:underline"
-          >
-            {course?.title ?? AR.admin.backToCourse}
-          </Link>
-        </div>
-        <h1 className="text-2xl font-semibold">{cohort.name}</h1>
-      </div>
-
+    <>
+      <PageHeader
+        {...header}
+        eyebrow={
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <Link href="/admin" className={crumb}>
+              {AR.admin.backToAdmin}
+            </Link>
+            <span aria-hidden="true">/</span>
+            <Link href={`/admin/courses/${cohort.course_id}`} className={crumb}>
+              {course?.title ?? AR.admin.backToCourse}
+            </Link>
+          </div>
+        }
+        title={cohort.name}
+      />
+      <PageBody>
       <CohortDetailsForm
         cohortId={cohort.id}
         courseId={cohort.course_id}
@@ -185,6 +196,7 @@ export default async function AdminCohortPage({
         students={studentItems}
         loadError={Boolean(enrollmentsError)}
       />
-    </div>
+      </PageBody>
+    </>
   );
 }

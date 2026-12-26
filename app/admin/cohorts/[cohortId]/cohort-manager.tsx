@@ -236,9 +236,9 @@ export function JoinLinkCard({
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle className="text-base">{AR.admin.joinLinkHeading}</CardTitle>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+            className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${
               joinOpen
-                ? "bg-emerald-100 text-emerald-800"
+                ? "bg-muted text-primary"
                 : "bg-muted text-muted-foreground"
             }`}
           >
@@ -279,7 +279,7 @@ export function JoinLinkCard({
                   dir="ltr"
                   readOnly
                   value={joinUrl}
-                  className="flex-1 text-left font-mono text-xs sm:text-sm"
+                  className="flex-1 text-left font-mono text-sm"
                 />
                 <CopyButton text={joinUrl} />
               </div>
@@ -385,7 +385,7 @@ function SessionEditForm({
         </Alert>
       )}
 
-      <p className="text-xs text-muted-foreground">{AR.admin.cairoTimeNote}</p>
+      <p className="text-sm text-muted-foreground">{AR.admin.cairoTimeNote}</p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
@@ -395,7 +395,7 @@ function SessionEditForm({
             value={lessonId}
             onChange={(e) => setLessonId(e.target.value)}
             disabled={isPending}
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="flex h-11 w-full rounded-[10px] border-2 border-input bg-background px-3 focus-visible:border-ring"
           >
             {lessons.map((lesson) => (
               <option key={lesson.id} value={lesson.id} dir={textDirection(lesson.title)}>
@@ -447,7 +447,7 @@ function SessionEditForm({
             disabled={isPending}
             className="text-left"
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {AR.admin.sessionMeetDefaultHint}
           </p>
         </div>
@@ -558,7 +558,7 @@ export function SessionsSection({
               >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1">
-                    <p dir={textDirection(session.lessonTitle)} className="font-medium">{session.lessonTitle}</p>
+                    <p dir={textDirection(session.lessonTitle)} className="text-right font-medium">{session.lessonTitle}</p>
                     <p className="text-sm text-muted-foreground">
                       {AR.admin.sessionFrom} {session.startsAtFormatted} —{" "}
                       {AR.admin.sessionTo} {session.endsAtFormatted}
@@ -568,7 +568,7 @@ export function SessionsSection({
                       target="_blank"
                       rel="noopener noreferrer"
                       dir="ltr"
-                      className="inline-block max-w-full truncate text-xs text-primary underline underline-offset-4"
+                      className="inline-flex min-h-11 max-w-full items-center truncate text-primary underline underline-offset-4"
                     >
                       {session.effectiveMeetUrl}
                     </a>
@@ -608,7 +608,7 @@ export function SessionsSection({
         <div className="space-y-3 border-t pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-medium">{AR.admin.addSessionHeading}</h3>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {AR.admin.cairoTimeNote}
             </span>
           </div>
@@ -647,7 +647,7 @@ export function SessionsSection({
                     value={effectiveLessonId}
                     onChange={(e) => setSelectedLessonId(e.target.value)}
                     disabled={isPending}
-                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="flex h-11 w-full rounded-[10px] border-2 border-input bg-background px-3 focus-visible:border-ring"
                   >
                     {unscheduledLessons.map((lesson) => (
                       <option key={lesson.id} value={lesson.id} dir={textDirection(lesson.title)}>
@@ -701,7 +701,7 @@ export function SessionsSection({
                     disabled={isPending}
                     className="text-left"
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {AR.admin.sessionMeetDefaultHint}
                   </p>
                 </div>
@@ -786,9 +786,9 @@ function StudentRow({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{student.fullName}</span>
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+              className={`rounded-full px-2 py-0.5 text-sm font-medium ${
                 student.status === "active"
-                  ? "bg-emerald-100 text-emerald-800"
+                  ? "bg-muted text-primary"
                   : "bg-destructive/10 text-destructive"
               }`}
             >
@@ -891,11 +891,11 @@ function StudentRow({
               dir="ltr"
               readOnly
               value={resetUrl}
-              className="flex-1 text-left font-mono text-xs sm:text-sm"
+              className="flex-1 text-left font-mono text-sm"
             />
             <CopyButton text={resetUrl} />
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {AR.admin.resetLinkNotice}
           </p>
         </div>

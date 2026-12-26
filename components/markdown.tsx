@@ -39,7 +39,7 @@ const components: Components = {
       <span>{children}</span>
     ),
   pre: ({ children }) => (
-    <pre dir="ltr" className="max-w-full overflow-x-auto rounded-md bg-muted p-3 text-left text-xs whitespace-pre">
+    <pre dir="ltr" className="max-w-full overflow-x-auto rounded-[10px] bg-muted p-3 text-left text-sm whitespace-pre">
       {children}
     </pre>
   ),

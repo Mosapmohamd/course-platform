@@ -3,6 +3,7 @@
 import { OutlineLink } from "@/components/outline-link";
 import { textDirection } from "@/lib/direction";
 import { useEffect, useState, useTransition } from "react";
+import { KindBadge } from "@/components/kind-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,11 +92,11 @@ function Progress({ percent }: { percent: number }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
+        className="h-2 flex-1 overflow-hidden rounded-full bg-border"
       >
         <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
       </div>
-      <span dir="ltr" className="text-xs tabular-nums">
+      <span dir="ltr" className="text-sm tabular-nums">
         {percent}%
       </span>
     </div>
@@ -121,7 +122,7 @@ function VisibilitySelect({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value as Visibility)}
-        className="h-8 max-w-full rounded-md border bg-background px-2 text-sm"
+        className="max-w-full rounded-[10px] border-2 border-input bg-background px-2"
       >
         {VISIBILITIES.map((option) => (
           <option key={option} value={option}>
@@ -186,7 +187,7 @@ function AddForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-md border p-3">
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border bg-white p-3">
       <ErrorAlert error={fileError ?? error} />
       {kind === "file" ? (
         <div className="space-y-1.5">
@@ -204,7 +205,7 @@ function AddForm({
             }}
           />
           {file && !fileError && isLargeFile(file.size) && (
-            <p className="text-xs text-amber-700">{AR.materials.largeFile}</p>
+            <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
           )}
         </div>
       ) : (
@@ -324,7 +325,7 @@ function MaterialRow({
     });
 
   return (
-    <li data-testid="material-row" className="space-y-2 rounded-md border p-2.5">
+    <li data-testid="material-row" className="min-w-0 space-y-2 border-t border-input py-3">
       <ErrorAlert error={fileError ?? error} />
 
       {mode === "rename" ? (
@@ -345,16 +346,19 @@ function MaterialRow({
           </Button>
         </div>
       ) : (
-        <div className="min-w-0">
-          <p dir={textDirection(material.title)} className="truncate text-sm font-medium text-foreground">
-            {material.title}
-          </p>
-          <p dir="ltr" className="truncate text-right text-xs">
-            {material.fileName ?? material.url}
-          </p>
-          {material.size !== null && isLargeFile(material.size) && (
-            <p className="text-xs text-amber-700">{AR.materials.largeFile}</p>
-          )}
+        <div className="flex min-w-0 items-center gap-3">
+          <KindBadge fileName={material.url !== null ? null : material.fileName} />
+          <div className="min-w-0">
+            <p dir={textDirection(material.title)} className="text-right font-semibold text-foreground [overflow-wrap:anywhere]">
+              {material.title}
+            </p>
+            <p dir="ltr" className="truncate text-right text-sm text-muted-foreground">
+              {material.fileName ?? material.url}
+            </p>
+            {material.size !== null && isLargeFile(material.size) && (
+              <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
+            )}
+          </div>
         </div>
       )}
 
@@ -376,7 +380,7 @@ function MaterialRow({
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           {file && !fileError && isLargeFile(file.size) && (
-            <p className="text-xs text-amber-700">{AR.materials.largeFile}</p>
+            <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
           )}
           {percent !== null && <Progress percent={percent} />}
           <div className="flex gap-2">
@@ -509,8 +513,8 @@ export function LessonMaterials({
   const nextPosition = materials.reduce((max, m) => Math.max(max, m.position), 0) + 1;
 
   return (
-    <section data-testid="lesson-materials" className="space-y-2">
-      <h4 className="text-sm font-medium text-foreground">{AR.materials.heading}</h4>
+    <section data-testid="lesson-materials" className="min-w-0 space-y-2">
+      <h3 className="font-bold">{AR.materials.heading}</h3>
       {loadError ? (
         <Alert variant="destructive">
           <AlertDescription>{AR.materials.loadError}</AlertDescription>
@@ -520,7 +524,7 @@ export function LessonMaterials({
           {materials.length === 0 ? (
             <p>{AR.materials.empty}</p>
           ) : (
-            <ul className="space-y-2">
+            <ul>
               {materials.map((material, index) => (
                 <MaterialRow
                   key={material.id}

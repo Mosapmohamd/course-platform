@@ -44,6 +44,7 @@ export async function loadStudentSession(
     pulse,
     title: session.data.lessons?.title ?? "",
     startsAt: session.data.starts_at,
+    endsAt: session.data.ends_at,
     meetUrl: session.data.meet_url ?? session.data.cohorts.meet_url,
     attendance,
     materials,

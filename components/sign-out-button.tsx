@@ -15,13 +15,13 @@ export function SignOutButton() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {failed && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-white px-2 py-1 text-sm text-destructive">
           {AR.errors.unexpected}
         </p>
       )}
       <Button
         type="button"
-        variant="outline"
+        variant="deep"
         size="sm"
         disabled={isPending}
         onClick={() => {

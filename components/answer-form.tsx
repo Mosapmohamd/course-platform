@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LinkedText } from "@/components/linked-text";
@@ -14,6 +15,7 @@ import { checkAnswerFiles, submitAnswer, type SubmitDeps } from "@/lib/submit-an
 import { createClient } from "@/lib/supabase/client";
 import { formatCairo } from "@/lib/time";
 import { uploadWithProgress } from "@/lib/upload";
+import { cn } from "@/lib/utils";
 
 export type SavedAnswer = {
   body: string;
@@ -176,7 +178,7 @@ export function AnswerForm({
     <a
       href={`/files/submission/${file.id}`}
       dir="auto"
-      className="min-w-0 text-sm text-primary underline [overflow-wrap:anywhere]"
+      className="inline-flex min-h-11 min-w-0 items-center text-primary underline [overflow-wrap:anywhere]"
     >
       {file.name}
     </a>
@@ -185,12 +187,21 @@ export function AnswerForm({
   return (
     <div className="space-y-3 border-t pt-3">
       {saved && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-full bg-done text-white",
+              sent && "animate-[pop_0.35s_var(--ease)]"
+            )}
+          >
+            <Check className="size-5" strokeWidth={3} />
+          </span>
+          <span className="font-semibold text-done">
             {AR.activities.arrived}: {formatCairo(saved.submittedAt)}
           </span>
           {saved.isLate && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm text-amber-900">
               {AR.activities.late}
             </span>
           )}
@@ -199,7 +210,7 @@ export function AnswerForm({
       {graded && <p className="text-sm text-muted-foreground">{AR.activities.gradedNotice}</p>}
       {closed && <p className="text-sm text-muted-foreground">{AR.activities.closedNotice}</p>}
       {pastDue && !closed && !graded && (
-        <p className="text-sm text-amber-700">
+        <p className="text-sm text-amber-800">
           {saved ? AR.activities.pastDueLocked : AR.activities.pastDueFirst}
         </p>
       )}
@@ -220,8 +231,8 @@ export function AnswerForm({
             </ul>
           )}
           {unsent && text.trim() && (
-            <div className="space-y-1 rounded-md border border-dashed p-2">
-              <p className="text-xs text-amber-700">{AR.activities.notSent}</p>
+            <div className="space-y-1 rounded-[10px] border border-dashed border-input p-2">
+              <p className="text-sm text-amber-800">{AR.activities.notSent}</p>
               <LinkedText text={text} />
             </div>
           )}
@@ -241,9 +252,9 @@ export function AnswerForm({
                   setTyped(e.target.value);
                   writeDraft(key, e.target.value);
                 }}
-                className="w-full min-w-0 rounded-md border bg-background p-2 text-sm"
+                className="w-full min-w-0 rounded-[10px] border-2 border-input bg-background p-3"
               />
-              {unsent && <p className="text-xs text-amber-700">{AR.activities.notSent}</p>}
+              {unsent && <p className="text-sm text-amber-800">{AR.activities.notSent}</p>}
             </div>
           )}
           {acceptsFiles && (
@@ -324,8 +335,8 @@ export function AnswerForm({
               >
                 {AR.activities.chooseFiles}
               </Button>
-              <p className="text-xs text-muted-foreground">{AR.activities.filesHint}</p>
-              {fileError && <p className="text-xs text-destructive">{AR.errors[fileError]}</p>}
+              <p className="text-sm text-muted-foreground">{AR.activities.filesHint}</p>
+              {fileError && <p className="text-sm text-destructive">{AR.errors[fileError]}</p>}
             </div>
           )}
           {percent !== null && (
@@ -336,11 +347,11 @@ export function AnswerForm({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={percent}
-                className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
+                className="h-2 flex-1 overflow-hidden rounded-full bg-border"
               >
                 <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
               </div>
-              <span dir="ltr" className="text-xs tabular-nums">{percent}%</span>
+              <span dir="ltr" className="text-sm tabular-nums">{percent}%</span>
             </div>
           )}
           <Button type="submit" disabled={sending || fileError !== null}>

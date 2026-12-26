@@ -130,3 +130,29 @@ export function formatCairo(utc: string): string {
   }
   return cairoArabicFormatter.format(date);
 }
+
+const cairoDayFormatter = new Intl.DateTimeFormat("ar-EG", {
+  timeZone: CAIRO_TIME_ZONE,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  numberingSystem: "latn",
+});
+
+const cairoClockFormatter = new Intl.DateTimeFormat("ar-EG", {
+  timeZone: CAIRO_TIME_ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h12",
+  numberingSystem: "latn",
+});
+
+/** Day and date without the time, in Cairo. */
+export function formatCairoDay(utc: string): string {
+  return cairoDayFormatter.format(new Date(utc));
+}
+
+/** The time of day in Cairo, 12-hour. */
+export function formatCairoClock(utc: string): string {
+  return cairoClockFormatter.format(new Date(utc));
+}

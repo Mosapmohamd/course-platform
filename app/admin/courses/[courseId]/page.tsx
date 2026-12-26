@@ -1,14 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { CopyJoinLink } from "@/components/copy-join-link";
+import { Countdown } from "@/components/countdown";
+import { PageBody, PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth";
+import { lessonState } from "@/lib/session-state";
+import { getSiteUrl } from "@/lib/site-url";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
+import { formatCairoClock } from "@/lib/time";
 import {
   CourseCohortsSection,
   CourseDetailsForm,
   LessonsManager,
+  type CourseSession,
 } from "./course-editor";
 import type { ActivityItem } from "./lesson-activities";
 import type { MaterialItem } from "./lesson-materials";
@@ -16,6 +24,29 @@ import type { MaterialItem } from "./lesson-materials";
 export const instant = false;
 
 const uuidSchema = z.string().uuid();
+
+/** This course's sessions only. null: they could not be read. */
+async function loadSessions(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  courseId: string
+): Promise<CourseSession[] | null> {
+  const { data, error } = await supabase
+    .from("sessions")
+    .select("id, lesson_id, cohort_id, starts_at, ends_at, lessons!inner(course_id)")
+    .eq("lessons.course_id", courseId)
+    .order("starts_at");
+  if (error) {
+    console.error("AdminCoursePage: failed to load sessions", error.code);
+    return null;
+  }
+  return data.map((row) => ({
+    id: row.id,
+    lessonId: row.lesson_id,
+    cohortId: row.cohort_id,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+  }));
+}
 
 async function loadActivities(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -125,20 +156,27 @@ export default async function AdminCoursePage({
     .eq("owner_id", admin.id)
     .maybeSingle();
 
+  const header = {
+    userName: admin.fullName,
+    home: { href: "/admin", label: AR.admin.heading },
+  };
+  const back = (
+    <Link href="/admin" className="inline-flex min-h-11 items-center text-sm hover:underline">
+      ← {AR.admin.backToAdmin}
+    </Link>
+  );
+
   if (courseError) {
     console.error("AdminCoursePage: failed to load course", courseError.code);
     return (
-      <div className="space-y-4">
-        <Link
-          href="/admin"
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← {AR.admin.backToAdmin}
-        </Link>
-        <Alert variant="destructive">
-          <AlertDescription>{AR.admin.loadCourseError}</AlertDescription>
-        </Alert>
-      </div>
+      <>
+        <PageHeader {...header} eyebrow={back} />
+        <PageBody>
+          <Alert variant="destructive">
+            <AlertDescription>{AR.admin.loadCourseError}</AlertDescription>
+          </Alert>
+        </PageBody>
+      </>
     );
   }
 
@@ -159,7 +197,7 @@ export default async function AdminCoursePage({
       .order("id", { ascending: true }),
     supabase
       .from("cohorts")
-      .select("id, name, join_open")
+      .select("id, name, join_open, join_code")
       .eq("course_id", course.id)
       .order("created_at", { ascending: true }),
   ]);
@@ -182,39 +220,67 @@ export default async function AdminCoursePage({
     (lessons ?? []).map((lesson) => lesson.id)
   );
 
+  const sessions = await loadSessions(supabase, course.id);
+  const now = new Date().getTime();
+
+  // The header counts to the session that is running or comes next.
+  const state = lessonState(sessions ?? [], now);
+  const clock = state.kind === "running" || state.kind === "upcoming" ? state.session : null;
+
+  const open = (cohorts ?? []).filter((cohort) => cohort.join_open);
+  const siteUrl = getSiteUrl();
+  const joinUrl = siteUrl && open.length === 1 ? `${siteUrl}/join/${open[0].join_code}` : null;
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <Link
-          href="/admin"
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← {AR.admin.backToAdmin}
-        </Link>
-        <h1 className="text-2xl font-semibold">{course.title}</h1>
-      </div>
+    <>
+      <PageHeader
+        {...header}
+        eyebrow={back}
+        title={course.title}
+        subtitle={course.description || undefined}
+        aside={
+          clock && (
+            <Countdown
+              sessionId={clock.id}
+              msToStart={Date.parse(clock.startsAt) - now}
+              msToEnd={Date.parse(clock.endsAt) - now}
+              endsAt={`${AR.countdown.endsAt} ${formatCairoClock(clock.endsAt)}`}
+            />
+          )
+        }
+      >
+        {joinUrl && <CopyJoinLink url={joinUrl} />}
+        <a href="#course-details" className={buttonVariants({ variant: "deep" })}>
+          {AR.spine.editDetails}
+        </a>
+      </PageHeader>
 
-      <CourseDetailsForm
-        courseId={course.id}
-        initialTitle={course.title}
-        initialDescription={course.description}
-      />
+      <PageBody>
+        <LessonsManager
+          courseId={course.id}
+          lessons={lessons ?? []}
+          loadError={Boolean(lessonsError)}
+          materials={materials}
+          materialsError={materialsError}
+          activities={activities}
+          activitiesError={activitiesError}
+          cohorts={(cohorts ?? []).map(({ id, name, join_open }) => ({ id, name, join_open }))}
+          sessions={cohortsError ? null : sessions}
+          now={now}
+        />
 
-      <LessonsManager
-        courseId={course.id}
-        lessons={lessons ?? []}
-        loadError={Boolean(lessonsError)}
-        materials={materials}
-        materialsError={materialsError}
-        activities={activities}
-        activitiesError={activitiesError}
-      />
+        <CourseDetailsForm
+          courseId={course.id}
+          initialTitle={course.title}
+          initialDescription={course.description}
+        />
 
-      <CourseCohortsSection
-        courseId={course.id}
-        cohorts={cohorts ?? []}
-        loadError={Boolean(cohortsError)}
-      />
-    </div>
+        <CourseCohortsSection
+          courseId={course.id}
+          cohorts={(cohorts ?? []).map(({ id, name, join_open }) => ({ id, name, join_open }))}
+          loadError={Boolean(cohortsError)}
+        />
+      </PageBody>
+    </>
   );
 }

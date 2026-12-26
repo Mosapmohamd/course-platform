@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 import { AR } from "@/lib/strings.ar";
@@ -20,14 +21,17 @@ export default function LoginPage({
   searchParams: Promise<{ next?: string | string[]; reset?: string | string[] }>;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-8">
-      <Suspense
-        fallback={
-          <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
-        }
-      >
-        <LoginContent searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <>
+      <PageHeader />
+      <main className="flex flex-1 items-center justify-center px-4 py-8">
+        <Suspense
+          fallback={
+            <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
+          }
+        >
+          <LoginContent searchParams={searchParams} />
+        </Suspense>
+      </main>
+    </>
   );
 }

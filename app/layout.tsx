@@ -2,6 +2,7 @@ import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
+import "@fontsource-variable/alexandria";
 import type { Metadata } from "next";
 import { ReloadOnRestore } from "@/components/reload-on-restore";
 import { AR } from "@/lib/strings.ar";

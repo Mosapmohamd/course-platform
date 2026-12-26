@@ -30,13 +30,13 @@ export function CopyMessage({ label, text }: { label: string; text: string }) {
         {label}
       </Button>
       {state === "copied" && (
-        <span role="status" className="ms-2 text-xs text-muted-foreground">
+        <span role="status" className="ms-2 text-sm text-muted-foreground">
           {AR.admin.copied}
         </span>
       )}
       {state === "refused" && (
         <div className="space-y-1">
-          <label htmlFor={id} className="block text-xs">
+          <label htmlFor={id} className="block text-sm">
             {AR.messages.copyManually}
           </label>
           <textarea
@@ -46,7 +46,7 @@ export function CopyMessage({ label, text }: { label: string; text: string }) {
             rows={text.split("\n").length + 1}
             value={text}
             onFocus={(e) => e.target.select()}
-            className="w-full min-w-0 rounded-md border bg-background p-2 text-sm"
+            className="w-full min-w-0 rounded-[10px] border-2 border-input bg-background p-2"
           />
         </div>
       )}

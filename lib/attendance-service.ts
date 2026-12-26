@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildRoster, LATE_AFTER_MS, STATUSES, type Status } from "./attendance";
+import { buildRoster, LATE_AFTER_MS, STATUSES, type Status, OPEN_FOR_MS } from "./attendance";
 import type { Database } from "./database.types";
 import type { ActionResult, ErrorCode } from "./errors";
 
@@ -9,7 +9,6 @@ import type { ActionResult, ErrorCode } from "./errors";
 
 type Client = SupabaseClient<Database>;
 
-const OPEN_FOR_MS = 10 * 60_000;
 
 const fail = (error: ErrorCode) => ({ ok: false as const, error });
 const done = { ok: true as const, data: undefined };
