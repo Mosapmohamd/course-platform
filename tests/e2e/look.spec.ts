@@ -22,6 +22,15 @@ const ID = {
 };
 const HOUR = 3600_000;
 const iso = (offset: number) => new Date(Date.now() + offset).toISOString();
+/** The value of a datetime-local input: Cairo time, to the minute. */
+const cairoInput = (offset: number) =>
+  new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  })
+    .format(new Date(Date.now() + offset))
+    .replace(" ", "T");
+const BLUE = "rgb(28, 57, 230)";
+const WHITE = "rgb(255, 255, 255)";
 
 async function apiAs(email: string): Promise<SupabaseClient> {
   const client = createClient(
@@ -357,5 +366,261 @@ test.describe.serial("the new look and the session list", () => {
     await expect(row(page, "شغالة").getByTestId("lesson-materials")).toBeHidden();
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     await page.close();
+  });
+
+  /** A course with one lesson, its cohort with the student in it, and one session. */
+  async function oneSession(name: string, from: number, to: number) {
+    const courseId = await course(name);
+    const group = await cohort(courseId, `دفعة ${name}`);
+    await insert(api, "enrollments", { cohort_id: group.id, user_id: ID.s1, status: "active" });
+    const lessonId = await lesson(courseId, 1, `درس ${name}`);
+    const id = await session(group.id, lessonId, from, to);
+    return { courseId, cohortId: group.id, lessonId, id };
+  }
+
+  async function reschedule(id: string, times: { starts_at?: string; ends_at?: string }) {
+    const { error } = await api.from("sessions").update(times).eq("id", id);
+    expect(error).toBeNull();
+  }
+
+  const clock = (page: Page) => page.getByTestId("countdown").filter({ visible: true });
+  const unit = (page: Page, name: "days" | "hours") => clock(page).locator(`[data-unit="${name}"]`);
+
+  test("an open student page counts to the new time when the session is moved", async () => {
+    const { id } = await oneSession("تأجيل", 30 * HOUR, 32 * HOUR);
+    const page = await student.newPage();
+    await page.goto(`/s/${id}`);
+    await expect(unit(page, "days")).toHaveText("01");
+
+    await reschedule(id, { starts_at: iso(54 * HOUR), ends_at: iso(56 * HOUR) });
+    await expect(unit(page, "days")).toHaveText("02", { timeout: 15_000 });
+
+    await reschedule(id, { starts_at: iso(3 * HOUR), ends_at: iso(5 * HOUR) });
+    await expect(unit(page, "days")).toHaveText("00", { timeout: 15_000 });
+    await expect(unit(page, "hours")).toHaveText("02");
+    await expect(page.getByTestId("join-meet")).not.toHaveAttribute("data-live", "true");
+    await page.close();
+  });
+
+  test("an end time moved alone reaches an open student page", async () => {
+    test.setTimeout(60_000);
+    const originalEnd = Date.now() + 25_000;
+    const { id } = await oneSession("تمديد", -HOUR, 25_000);
+    const page = await student.newPage();
+    await page.goto(`/s/${id}`);
+    await expect(clock(page).getByText("السيشن شغالة دلوقتي")).toBeVisible();
+
+    await reschedule(id, { ends_at: iso(HOUR) });
+    await page.waitForTimeout(originalEnd - Date.now() + 3_000);
+    await expect(clock(page).getByText("السيشن شغالة دلوقتي")).toBeVisible();
+    await expect(page.getByTestId("join-meet")).toHaveAttribute("data-live", "true");
+    await page.close();
+  });
+
+  /** From the course page to the cohort page by the link in the open row. */
+  async function toCohort(page: Page) {
+    await page.getByTestId("lesson-date").filter({ visible: true }).getByRole("link", { name: "عدّل الميعاد" }).click();
+    await expect(page).toHaveURL(/\/admin\/cohorts\//);
+  }
+
+  async function backToCourse(page: Page, courseId: string) {
+    await page.locator(`header a[href="/admin/courses/${courseId}"]`).filter({ visible: true }).click();
+    await expect(page).toHaveURL(`/admin/courses/${courseId}`);
+  }
+
+  async function moveByForm(page: Page, from: number, to: number) {
+    const item = page.getByTestId("session-row").filter({ visible: true });
+    await item.getByRole("button", { name: "تعديل", exact: true }).click();
+    await item.getByLabel("بداية السيشن").fill(cairoInput(from));
+    await item.getByLabel("نهاية السيشن").fill(cairoInput(to));
+    await item.getByRole("button", { name: "حفظ السيشن" }).click();
+    await expect(item.getByRole("button", { name: "حفظ السيشن" })).toHaveCount(0);
+  }
+
+  test("the course page counts to the new time when reached again by links", async () => {
+    const { courseId } = await oneSession("رجوع", 30 * HOUR, 32 * HOUR);
+    const page = await openCourse(courseId);
+    await expect(unit(page, "days")).toHaveText("01");
+
+    await toCohort(page);
+    await moveByForm(page, 54 * HOUR, 56 * HOUR);
+    await backToCourse(page, courseId);
+    await expect(unit(page, "days")).toHaveText("02");
+
+    await toCohort(page);
+    await moveByForm(page, 3 * HOUR, 5 * HOUR);
+    await backToCourse(page, courseId);
+    await expect(unit(page, "days")).toHaveText("00");
+    await expect(unit(page, "hours")).toHaveText("02");
+    await page.close();
+  });
+
+  test("an end time moved alone reaches the course page reached again by links", async () => {
+    test.setTimeout(60_000);
+    const originalEnd = Date.now() + 25_000;
+    const { courseId, id } = await oneSession("مد", -HOUR, 25_000);
+    const page = await openCourse(courseId);
+    await expect(clock(page).getByText("السيشن شغالة دلوقتي")).toBeVisible();
+
+    await toCohort(page);
+    await reschedule(id, { ends_at: iso(HOUR) });
+    await backToCourse(page, courseId);
+    await page.waitForTimeout(Math.max(0, originalEnd - Date.now()) + 3_000);
+    await expect(clock(page).getByText("السيشن شغالة دلوقتي")).toBeVisible();
+    await page.close();
+  });
+
+  /** A lesson with two files and two exercises, and its row open on the course page. */
+  async function rowsPage(name: string, width: number) {
+    const { courseId, lessonId } = await oneSession(name, -HOUR, HOUR);
+    for (const [position, file] of [[1, "ملف أول بعنوان طويل"], [2, "ملف تاني"]] as const) {
+      const path = `${courseId}/${lessonId}/${position}.csv`;
+      const { error } = await api.storage.from("materials").upload(path, new Blob(["a,b\n"], { type: "text/csv" }));
+      expect(error).toBeNull();
+      await insert(api, "materials", {
+        lesson_id: lessonId, position, title: file, kind: "file",
+        storage_path: path, file_name: `${position}.csv`, mime_type: "text/csv",
+      });
+      await insert(api, "activities", { lesson_id: lessonId, kind: "exercise", position, title: `تمرين ${position}`, instructions: "x" });
+    }
+    const page = await admin.newPage();
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/admin/courses/${courseId}`);
+    await expect(page.getByTestId("material-row").first()).toBeVisible();
+    return page;
+  }
+
+  const fileRow = (page: Page, name: string) => page.getByTestId("material-row").filter({ hasText: name });
+  const moreOf = (item: ReturnType<typeof fileRow>) => item.getByRole("button", { name: /^المزيد/ });
+  const middle = async (item: { boundingBox(): Promise<{ y: number; height: number } | null> }) => {
+    const box = (await item.boundingBox())!;
+    return box.y + box.height / 2;
+  };
+
+  for (const width of [360, 1280]) {
+    test(`a file row and an exercise row are one line at ${width} px`, async () => {
+      const page = await rowsPage(`سطر ${width}`, width);
+      const item = fileRow(page, "ملف أول بعنوان طويل");
+      const select = item.getByLabel("مين يشوفها");
+      const more = moreOf(item);
+      await expect(more).toHaveAccessibleName(/ملف أول بعنوان طويل/);
+      await expect(more).toHaveAttribute("aria-expanded", "false");
+      const title = item.getByText("ملف أول بعنوان طويل", { exact: true });
+      expect(Math.abs((await middle(select)) - (await middle(more)))).toBeLessThan(4);
+      expect(Math.abs((await middle(title)) - (await middle(more)))).toBeLessThan(8);
+      for (const name of ["تحميل"]) await expect(item.getByRole("link", { name })).toBeHidden();
+      await expect(item.getByRole("button", { name: "مسح" })).toBeHidden();
+
+      // Nothing in the closed area takes the focus: the next stop is the next row.
+      await page.keyboard.press("Tab");
+      await more.focus();
+      await page.keyboard.press("Tab");
+      await expect(fileRow(page, "ملف تاني").getByLabel("مين يشوفها")).toBeFocused();
+
+      const exercise = page.getByTestId("activity-row").filter({ hasText: "تمرين 1" });
+      const edit = exercise.getByRole("button", { name: "تعديل", exact: true });
+      expect(Math.abs((await middle(edit)) - (await middle(moreOf(exercise))))).toBeLessThan(4);
+      await expect(exercise.getByRole("button", { name: "مسح" })).toBeHidden();
+      await moreOf(exercise).click();
+      await expect(exercise.getByRole("button", { name: "مسح" })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await page.close();
+    });
+  }
+
+  test("an opened row stays open through a save and shows an upload after it is closed", async () => {
+    const page = await rowsPage("رفع", 360);
+    const item = fileRow(page, "ملف تاني");
+    const more = moreOf(item);
+    await more.click();
+    await expect(item.getByRole("link", { name: "تحميل" })).toBeVisible();
+    await item.getByLabel("مين يشوفها").selectOption("admin_only");
+    await expect(item.getByLabel("مين يشوفها")).toHaveValue("admin_only");
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/storage/v1/object/materials/**", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await item.getByRole("button", { name: "استبدال الملف" }).click();
+    await item.getByLabel("الملف الجديد").setInputFiles({ name: "new.csv", mimeType: "text/csv", buffer: Buffer.from("c\n") });
+    await item.getByRole("button", { name: "رفع البديل" }).click();
+    await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await expect(item.getByRole("progressbar")).toBeVisible();
+    release();
+    await expect(item.getByRole("progressbar")).toHaveCount(0);
+    await expect(item).toContainText("new.csv");
+
+    await page.unroute("**/storage/v1/object/materials/**");
+    let fail = () => {};
+    const failing = new Promise<void>((resolve) => (fail = resolve));
+    await page.route("**/storage/v1/object/materials/**", async (route) => {
+      await failing;
+      await route.abort();
+    });
+    await more.click();
+    await item.getByRole("button", { name: "استبدال الملف" }).click();
+    await item.getByLabel("الملف الجديد").setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from("d\n") });
+    await item.getByRole("button", { name: "رفع البديل" }).click();
+    await more.click();
+    fail();
+    await expect(item.getByRole("alert")).toBeVisible();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await page.close();
+  });
+
+  const outline = (item: import("@playwright/test").Locator) =>
+    item.evaluate((e) => {
+      const css = getComputedStyle(e);
+      return `${css.outlineStyle} ${css.outlineColor} ${css.outlineOffset}`;
+    });
+
+  test("the focus outline is blue on light surfaces and white on the blue band", async ({ browser }) => {
+    const context = await browser.newContext();
+    const visitor = await context.newPage();
+    await visitor.goto("/login");
+    await visitor.keyboard.press("Tab");
+    for (const item of [visitor.getByLabel("الإيميل"), visitor.getByRole("button", { name: "دخول" })]) {
+      await item.focus();
+      await expect.poll(() => outline(item)).toBe(`solid ${BLUE} 2px`);
+    }
+    await context.close();
+
+    const page = await student.newPage();
+    await page.goto(`/s/${sessionId}`);
+    await page.keyboard.press("Tab");
+    const signOut = page.getByRole("button", { name: "تسجيل الخروج" });
+    await signOut.focus();
+    await expect.poll(() => outline(signOut)).toBe(`solid ${WHITE} 2px`);
+    const code = page.getByTestId("attendance-section").getByRole("textbox");
+    await code.focus();
+    await expect.poll(() => outline(code)).toBe(`solid ${BLUE} 2px`);
+    await page.close();
+  });
+
+  test("the phone header is one line without the name", async () => {
+    for (const [context, url, name] of [
+      [student, `/s/${sessionId}`, "← كورساتي"],
+      [admin, `/admin/courses/${main.courseId}`, "لوحة التحكم"],
+    ] as const) {
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.goto(url);
+      const header = page.locator("header");
+      const brand = header.getByText("Mosap Academy");
+      const link = header.getByRole("link", { name, exact: true });
+      const signOut = header.getByRole("button", { name: "تسجيل الخروج" });
+      await expect(signOut).toBeVisible();
+      expect(Math.abs((await middle(brand)) - (await middle(signOut))), url).toBeLessThan(4);
+      expect(Math.abs((await middle(link)) - (await middle(signOut))), url).toBeLessThan(4);
+      const userName = header.getByTestId("header-user");
+      await expect(userName).toBeHidden();
+      await page.setViewportSize({ width: 640, height: 740 });
+      await expect(userName).toBeVisible();
+      await page.close();
+    }
   });
 });
