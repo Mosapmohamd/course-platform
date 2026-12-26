@@ -374,7 +374,9 @@ test.describe.serial("attendance", () => {
     await panel(page).getByRole("button", { name: "إنهاء" }).click();
     await expect(panel(page)).toContainText("الكود خلص");
     await row(page, ID.s1).getByRole("button", { name: "حاضر", exact: true }).click();
-    await expect.poll(() => ids.length).toBe(3);
+    // Saved, not only sent: the snapshot below must not race it.
+    await expect(row(page, ID.s1)).toContainText("يدوي");
+    expect(ids).toHaveLength(3);
     const [startId, endId, setId] = ids;
 
     const call = (context: BrowserContext, url: string, action: string, args: unknown[]) =>
