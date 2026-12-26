@@ -150,6 +150,8 @@ test.describe("one account never sees another in the same tab", () => {
     await leaveWork(page, world);
 
     await page.getByRole("link", { name: "كورساتي" }).click();
+    // The session page has its own sign-out button: wait until it is off screen.
+    await expect(page).toHaveURL("/courses");
     await mark(page);
     await signOutHere(page);
     expect(await marked(page)).toBe(false);
@@ -161,6 +163,8 @@ test.describe("one account never sees another in the same tab", () => {
     await expectNothingOfStudentOne(page, world);
 
     await page.getByRole("link", { name: "كورساتي" }).click();
+    // The session page has its own sign-out button: wait until it is off screen.
+    await expect(page).toHaveURL("/courses");
     await signOutHere(page);
     await signInHere(page, "s1@example.com");
     await openByLink(page, world);

@@ -1,7 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 function env(name: string): string {
@@ -89,6 +89,12 @@ const exercise = { id: "", opened: "" };
 const task = { id: "" };
 let s1FileId = "";
 let s1FilePath = "";
+
+/** A row's other actions sit behind its "more" button. */
+async function openMore(item: Locator) {
+  const more = item.getByRole("button", { name: /^المزيد/ });
+  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+}
 
 test.describe.serial("exercises, tasks and answers", () => {
   test.beforeAll(async ({ browser }) => {
@@ -200,12 +206,14 @@ test.describe.serial("exercises, tasks and answers", () => {
     await addActivity(page, "task", "تاسك الأسبوع", "ابعت لينك Colab.");
     await addActivity(page, "exercise", "زيادة", "هتتمسح");
 
+    await openMore(rows.filter({ hasText: "زيادة" }));
     await rows.filter({ hasText: "زيادة" }).getByRole("button", { name: "تحريك لأعلى" }).click();
     await expect(rows.nth(1)).toContainText("زيادة");
     await rows.nth(1).getByRole("button", { name: "تعديل" }).click();
     await lesson.getByLabel("العنوان", { exact: true }).fill("زيادة معدلة");
     await lesson.getByRole("button", { name: "حفظ", exact: true }).click();
     await expect(rows.nth(1)).toContainText("زيادة معدلة");
+    await openMore(rows.nth(1));
     await rows.nth(1).getByRole("button", { name: "مسح" }).click();
     await rows.nth(1).getByRole("button", { name: "تأكيد المسح" }).click();
     await expect(rows).toHaveCount(2);
@@ -464,6 +472,7 @@ test.describe.serial("exercises, tasks and answers", () => {
     const deleting = await adminPage.context().newPage();
     await deleting.goto(`/admin/courses/${courseId}`);
     const row = deleting.getByTestId("activity-row").filter({ hasText: "تاسك الأسبوع" });
+    await openMore(row);
     await row.getByRole("button", { name: "مسح" }).click();
     await row.getByRole("button", { name: "تأكيد المسح" }).click();
     await expect(row.getByText("مينفعش يتمسح")).toBeVisible();

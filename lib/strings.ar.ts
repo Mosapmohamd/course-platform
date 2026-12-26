@@ -2,6 +2,7 @@ import type { ErrorCode } from "./errors";
 
 export const AR = {
   app: {
+    brand: "Mosap Academy",
     title: "منصة الكورسات",
     loading: "جاري التحميل...",
     signOut: "تسجيل الخروج",
@@ -234,6 +235,37 @@ export const AR = {
     pastDueFirst: "الديدلاين عدّى. تقدر تبعت، بس هتتسجل متأخرة ومش هينفع تعدلها.",
     pastDueLocked: "الديدلاين عدّى، فمبقاش ينفع تعدل إجابتك.",
   },
+  spine: {
+    more: "المزيد",
+    finished: "خلصت",
+    running: "شغالة دلوقتي",
+    noDate: "الميعاد لسه ماتحددش",
+    editDate: "عدّل الميعاد",
+    openSession: "افتح صفحة السيشن",
+    copyJoin: "انسخ لينك الانضمام",
+    editDetails: "تعديل بيانات الكورس",
+    files: { none: "مفيش ملفات", one: "ملف واحد", two: "ملفين", few: "ملفات", many: "ملف" },
+    exercises: { none: "مفيش تمارين", one: "تمرين واحد", two: "تمرينين", few: "تمارين", many: "تمرين" },
+    sessions: { none: "ولا سيشن", one: "سيشن واحدة", two: "سيشنين", few: "سيشنات", many: "سيشن" },
+  },
+  countdown: {
+    label: "فاضل على السيشن",
+    running: "السيشن شغالة دلوقتي",
+    over: "السيشن خلصت",
+    endsAt: "بتخلص الساعة",
+    units: { days: "يوم", hours: "ساعة", minutes: "دقيقة", seconds: "ثانية" },
+  },
+  path: {
+    heading: "مشوارك في الكورس",
+    sessions: "سيشنز الكورس",
+    attended: "حضرت",
+    of: "من",
+    review: "راجعها",
+    open: "افتحها",
+    openSession: "افتح السيشن",
+    error: "مقدرناش نحمل الحضور دلوقتي. حدّث الصفحة وجرب تاني.",
+    openNow: "التمرين مفتوح دلوقتي",
+  },
   live: {
     join: "ادخل الميتينج",
     noMaterials: "مفيش مواد للسيشن دي لسه.",
@@ -322,3 +354,13 @@ export const AR = {
     unexpected: "حصل خطأ غير متوقع، جرب تاني",
   } satisfies Record<ErrorCode, string>,
 } as const;
+
+type CountForms = { none: string; one: string; two: string; few: string; many: string };
+
+/** "3 ملفات" in Egyptian Arabic, with its own words for none, one and two. */
+export function countLabel(forms: CountForms, count: number): string {
+  if (count === 0) return forms.none;
+  if (count === 1) return forms.one;
+  if (count === 2) return forms.two;
+  return `${count} ${count <= 10 ? forms.few : forms.many}`;
+}

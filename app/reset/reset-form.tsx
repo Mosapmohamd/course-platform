@@ -79,7 +79,7 @@ export function ResetForm({ tokenHash }: ResetFormProps) {
             />
             <p
               id="reset-password-hint"
-              className="text-xs text-muted-foreground"
+              className="text-sm text-muted-foreground"
             >
               {AR.fields.passwordHint}
             </p>

@@ -140,7 +140,7 @@ export function JoinForm({ code }: JoinFormProps) {
             {mode === "signup" && (
               <p
                 id="join-password-hint"
-                className="text-xs text-muted-foreground"
+                className="text-sm text-muted-foreground"
               >
                 {AR.fields.passwordHint}
               </p>

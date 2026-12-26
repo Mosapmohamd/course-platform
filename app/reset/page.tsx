@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ResetForm } from "./reset-form";
@@ -25,14 +26,17 @@ export default function ResetPage({
   searchParams: Promise<{ token_hash?: string | string[] }>;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-8">
-      <Suspense
-        fallback={
-          <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
-        }
-      >
-        <ResetContent searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <>
+      <PageHeader />
+      <main className="flex flex-1 items-center justify-center px-4 py-8">
+        <Suspense
+          fallback={
+            <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
+          }
+        >
+          <ResetContent searchParams={searchParams} />
+        </Suspense>
+      </main>
+    </>
   );
 }

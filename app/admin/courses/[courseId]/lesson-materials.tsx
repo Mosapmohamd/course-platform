@@ -3,6 +3,8 @@
 import { OutlineLink } from "@/components/outline-link";
 import { textDirection } from "@/lib/direction";
 import { useEffect, useState, useTransition } from "react";
+import { KindBadge } from "@/components/kind-badge";
+import { MoreButton, MorePanel } from "@/components/row-more";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -91,11 +93,11 @@ function Progress({ percent }: { percent: number }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
+        className="h-2 flex-1 overflow-hidden rounded-full bg-border"
       >
         <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
       </div>
-      <span dir="ltr" className="text-xs tabular-nums">
+      <span dir="ltr" className="text-sm tabular-nums">
         {percent}%
       </span>
     </div>
@@ -107,21 +109,26 @@ function VisibilitySelect({
   value,
   onChange,
   disabled,
+  compact = false,
 }: {
   id: string;
   value: Visibility;
   onChange: (value: Visibility) => void;
   disabled: boolean;
+  /** In a file's row: the label is for screen readers only. */
+  compact?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Label htmlFor={id}>{AR.materials.visibilityLabel}</Label>
+    <div className={compact ? "shrink-0" : "flex flex-wrap items-center gap-2"}>
+      <Label htmlFor={id} className={compact ? "sr-only" : undefined}>
+        {AR.materials.visibilityLabel}
+      </Label>
       <select
         id={id}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value as Visibility)}
-        className="h-8 max-w-full rounded-md border bg-background px-2 text-sm"
+        className={`rounded-[10px] border-2 border-input bg-background ${compact ? "w-28 px-1 sm:w-auto sm:px-2" : "max-w-full px-2"}`}
       >
         {VISIBILITIES.map((option) => (
           <option key={option} value={option}>
@@ -186,7 +193,7 @@ function AddForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-md border p-3">
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border bg-white p-3">
       <ErrorAlert error={fileError ?? error} />
       {kind === "file" ? (
         <div className="space-y-1.5">
@@ -204,7 +211,7 @@ function AddForm({
             }}
           />
           {file && !fileError && isLargeFile(file.size) && (
-            <p className="text-xs text-amber-700">{AR.materials.largeFile}</p>
+            <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
           )}
         </div>
       ) : (
@@ -268,6 +275,7 @@ function MaterialRow({
   isLast: boolean;
 }) {
   const [mode, setMode] = useState<"view" | "rename" | "replace" | "delete">("view");
+  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(material.title);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -323,47 +331,60 @@ function MaterialRow({
       return result.ok ? null : result.error;
     });
 
+  const panel = `more-${material.id}`;
+
   return (
-    <li data-testid="material-row" className="space-y-2 rounded-md border p-2.5">
+    <li data-testid="material-row" className="min-w-0 border-t border-input py-2">
       <ErrorAlert error={fileError ?? error} />
 
-      {mode === "rename" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            aria-label={AR.materials.titleLabel}
-            dir="auto"
-            value={title}
-            disabled={isPending}
-            onChange={(e) => setTitle(e.target.value)}
-            className="min-w-0 flex-1"
-          />
-          <Button type="button" size="sm" disabled={isPending} onClick={() => save({ title })}>
-            {AR.materials.saveTitle}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setMode("view")}>
-            {AR.admin.cancel}
-          </Button>
-        </div>
-      ) : (
-        <div className="min-w-0">
-          <p dir={textDirection(material.title)} className="truncate text-sm font-medium text-foreground">
-            {material.title}
-          </p>
-          <p dir="ltr" className="truncate text-right text-xs">
-            {material.fileName ?? material.url}
-          </p>
-          {material.size !== null && isLargeFile(material.size) && (
-            <p className="text-xs text-amber-700">{AR.materials.largeFile}</p>
-          )}
-        </div>
-      )}
+      {/* The closed row is this one line. */}
+      <div className="flex min-w-0 items-center gap-2 py-1">
+        <KindBadge fileName={material.url !== null ? null : material.fileName} />
+        <p
+          dir={textDirection(material.title)}
+          className="min-w-0 flex-1 text-right font-semibold text-foreground [overflow-wrap:anywhere]"
+        >
+          {material.title}
+        </p>
+        <VisibilitySelect
+          compact
+          id={`visibility-${material.id}`}
+          value={material.visibility}
+          disabled={isPending}
+          onChange={(visibility) => save({ visibility })}
+        />
+        <MoreButton open={open} onToggle={() => setOpen(!open)} title={material.title} panelId={panel} />
+      </div>
 
-      <VisibilitySelect
-        id={`visibility-${material.id}`}
-        value={material.visibility}
-        disabled={isPending}
-        onChange={(visibility) => save({ visibility })}
-      />
+      {/* Outside the panel: an upload is seen even when the row is closed. */}
+      {percent !== null && <Progress percent={percent} />}
+
+      <MorePanel id={panel} open={open}>
+        <p dir="ltr" className="truncate text-right text-sm text-muted-foreground">
+          {material.fileName ?? material.url}
+        </p>
+        {material.size !== null && isLargeFile(material.size) && (
+          <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
+        )}
+
+        {mode === "rename" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label={AR.materials.titleLabel}
+              dir="auto"
+              value={title}
+              disabled={isPending}
+              onChange={(e) => setTitle(e.target.value)}
+              className="min-w-0 flex-1 bg-white"
+            />
+            <Button type="button" size="sm" disabled={isPending} onClick={() => save({ title })}>
+              {AR.materials.saveTitle}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setMode("view")}>
+              {AR.admin.cancel}
+            </Button>
+          </div>
+        )}
 
       {mode === "replace" && (
         <div className="space-y-2">
@@ -376,9 +397,8 @@ function MaterialRow({
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           {file && !fileError && isLargeFile(file.size) && (
-            <p className="text-xs text-amber-700">{AR.materials.largeFile}</p>
+            <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
           )}
-          {percent !== null && <Progress percent={percent} />}
           <div className="flex gap-2">
             <Button
               type="button"
@@ -485,6 +505,7 @@ function MaterialRow({
           </Button>
         </div>
       )}
+      </MorePanel>
     </li>
   );
 }
@@ -509,8 +530,8 @@ export function LessonMaterials({
   const nextPosition = materials.reduce((max, m) => Math.max(max, m.position), 0) + 1;
 
   return (
-    <section data-testid="lesson-materials" className="space-y-2">
-      <h4 className="text-sm font-medium text-foreground">{AR.materials.heading}</h4>
+    <section data-testid="lesson-materials" className="min-w-0 space-y-2">
+      <h3 className="font-bold">{AR.materials.heading}</h3>
       {loadError ? (
         <Alert variant="destructive">
           <AlertDescription>{AR.materials.loadError}</AlertDescription>
@@ -520,7 +541,7 @@ export function LessonMaterials({
           {materials.length === 0 ? (
             <p>{AR.materials.empty}</p>
           ) : (
-            <ul className="space-y-2">
+            <ul>
               {materials.map((material, index) => (
                 <MaterialRow
                   key={material.id}

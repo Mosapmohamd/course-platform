@@ -39,16 +39,16 @@ export function PasswordInput({
         autoComplete={autoComplete}
         aria-describedby={describedBy}
         disabled={disabled}
-        className="pl-10 text-left"
+        className="pl-12 text-left"
       />
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon"
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? AR.fields.hidePassword : AR.fields.showPassword}
         disabled={disabled}
-        className="absolute inset-y-0 left-1 my-auto h-7 w-7 text-muted-foreground hover:text-foreground"
+        className="absolute inset-y-0 left-0 my-auto text-muted-foreground hover:text-foreground"
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </Button>

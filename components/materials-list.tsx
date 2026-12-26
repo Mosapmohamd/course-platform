@@ -1,3 +1,4 @@
+import { KindBadge } from "@/components/kind-badge";
 import { OutlineLink } from "@/components/outline-link";
 import { textDirection } from "@/lib/direction";
 import { viewerKind } from "@/lib/files";
@@ -13,21 +14,21 @@ export type StudentMaterial = {
 
 export function MaterialsList({ materials }: { materials: StudentMaterial[] }) {
   if (materials.length === 0) {
-    return <p className="text-sm text-muted-foreground">{AR.live.noMaterials}</p>;
+    return <p className="text-muted-foreground">{AR.live.noMaterials}</p>;
   }
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y border-y">
       {materials.map((material) => (
         <li
           key={material.id}
           data-testid="material-row"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2"
+          className="flex flex-wrap items-center justify-between gap-2 py-3"
         >
-          <span
-            dir={textDirection(material.title)}
-            className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]"
-          >
-            {material.title}
+          <span className="flex min-w-0 items-center gap-3">
+            <KindBadge fileName={material.url !== null ? null : material.file_name} />
+            <span dir={textDirection(material.title)} className="text-right min-w-0 font-medium [overflow-wrap:anywhere]">
+              {material.title}
+            </span>
           </span>
           <span className="flex flex-wrap gap-2">
             {material.url !== null ? (

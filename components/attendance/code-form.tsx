@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,7 @@ import type { ErrorCode } from "@/lib/errors";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/client";
 import { formatCairo } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
 type Stored = { status: string; markedAt: string | null };
 
@@ -84,15 +86,29 @@ export function CodeForm({
   const shown = record ?? sent;
   if (shown) {
     return (
-      <p data-testid="attendance-record" className="rounded-md border p-3 text-sm">
-        <span className="font-semibold">{t.statuses[shown.status as Status]}</span>
-        {shown.markedAt && <span className="text-muted-foreground"> · {formatCairo(shown.markedAt)}</span>}
+      <p data-testid="attendance-record" className="flex items-center gap-3">
+        {(shown.status === "present" || shown.status === "late") && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-full bg-done text-white",
+              // Only when it has just been recorded, not on every visit.
+              sent && "animate-[pop_0.35s_var(--ease)]"
+            )}
+          >
+            <Check className="size-6" strokeWidth={3} />
+          </span>
+        )}
+        <span>
+          <span className="font-heading text-lg font-bold">{t.statuses[shown.status as Status]}</span>
+          {shown.markedAt && <span className="text-muted-foreground"> · {formatCairo(shown.markedAt)}</span>}
+        </span>
       </p>
     );
   }
 
   const message = error && (
-    <p role="alert" className="text-sm text-destructive">
+    <p role="alert" className="text-destructive animate-[shake_0.3s_ease]">
       {AR.errors[error]}
     </p>
   );
@@ -116,9 +132,9 @@ export function CodeForm({
           autoComplete="one-time-code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          className="min-w-0 flex-1 text-center font-mono text-lg tracking-widest"
+          className="h-14 min-w-0 flex-1 text-center font-heading text-[1.6rem] font-bold tracking-[0.18em]"
         />
-        <Button type="submit" disabled={sending}>
+        <Button type="submit" size="lg" disabled={sending}>
           {sending ? t.sending : t.send}
         </Button>
       </div>

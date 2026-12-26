@@ -14,7 +14,7 @@ export type StudentWork = {
 };
 
 function Badge({ children, tone }: { children: string; tone: string }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs ${tone}`}>{children}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-sm ${tone}`}>{children}</span>;
 }
 
 /** One row per student. Removed students appear only if they had submitted. */
@@ -35,7 +35,7 @@ export function SubmissionsList({ rows }: { rows: StudentWork[] }) {
       )}
       <ul className="space-y-1.5">
         {rows.map((row) => (
-          <li key={row.userId} data-testid="submission-row" className="rounded-md border">
+          <li key={row.userId} data-testid="submission-row" className="rounded-xl border">
             <details>
               <summary className="flex cursor-pointer flex-wrap items-center gap-2 p-2 text-sm">
                 <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
@@ -52,7 +52,7 @@ export function SubmissionsList({ rows }: { rows: StudentWork[] }) {
               </summary>
               {row.answer && (
                 <div className="space-y-2 border-t p-2">
-                  <p className="text-xs text-muted-foreground">{row.answer.submittedAt}</p>
+                  <p className="text-sm text-muted-foreground">{row.answer.submittedAt}</p>
                   {row.answer.body && <LinkedText text={row.answer.body} />}
                   <ul className="space-y-1">
                     {row.answer.files.map((file) => (

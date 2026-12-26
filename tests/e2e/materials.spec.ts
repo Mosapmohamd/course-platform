@@ -6,6 +6,7 @@ import {
   test,
   type Browser,
   type BrowserContext,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -97,6 +98,12 @@ async function addFile(
   material[key] = row.id;
 }
 
+/** A row's other actions sit behind its "more" button. */
+async function openMore(item: Locator) {
+  const more = item.getByRole("button", { name: /^المزيد/ });
+  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+}
+
 test.describe.serial("materials, viewer and presenter", () => {
   test.beforeAll(async ({ browser }) => {
     const suffix = `${Date.now()}-${crypto.randomUUID().slice(0, 5)}`;
@@ -154,7 +161,8 @@ test.describe.serial("materials, viewer and presenter", () => {
 
   async function openEditor(page: Page) {
     await page.goto(`/admin/courses/${courseId}`);
-    await expect(editorRow(page)).toBeVisible();
+    // Its lesson has no session, so its row starts closed.
+    await editorRow(page).locator('[aria-controls^="lesson-panel-"]').click();
   }
 
   async function uploadThroughEditor(
@@ -263,6 +271,9 @@ test.describe.serial("materials, viewer and presenter", () => {
       page.getByRole("link", { name, exact: true }).first().evaluate((e) => getComputedStyle(e).borderTopColor);
     expect(await border("تحميل")).not.toBe("rgba(0, 0, 0, 0)");
     await page.goto(`/admin/courses/${courseId}`);
+    // The links sit behind each file row's "more" button.
+    await expect(page.getByTestId("material-row").filter({ visible: true }).first()).toBeVisible();
+    for (const item of await page.getByTestId("material-row").filter({ visible: true }).all()) await openMore(item);
     for (const name of ["عرض", "تحميل"]) expect(await border(name)).not.toBe("rgba(0, 0, 0, 0)");
     await page.close();
     const learner = await student.newPage();
@@ -395,6 +406,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await page.clock.install();
     await openEditor(page);
     await uploadThroughEditor(page, { name: "محاضرة 2.pdf", mimeType: "application/pdf", buffer: deckPdf }, "محاضرة");
+    await openMore(row(page, "محاضرة"));
     await expect(row(page, "محاضرة").getByRole("link", { name: "عرض" })).toBeVisible();
 
     await page.clock.fastForward("02:00:00");
@@ -420,6 +432,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await lesson.getByRole("button", { name: "رفع", exact: true }).click();
     await expect(row(page, "دفتر")).toBeVisible({ timeout: 30_000 });
     expect((await storedRow("دفتر"))?.mime_type).toBe("application/octet-stream");
+    await openMore(row(page, "دفتر"));
     await expect(row(page, "دفتر").getByRole("link", { name: "عرض" })).toHaveCount(0);
 
     const download = page.waitForEvent("download");
@@ -442,6 +455,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await lesson.getByRole("button", { name: "حفظ الرابط" }).click();
     await expect(row(page, "رابط كولاب")).toBeVisible();
 
+    await openMore(row(page, "رابط كولاب"));
     await row(page, "رابط كولاب").getByRole("button", { name: "تعديل العنوان" }).click();
     await rows(page).getByLabel("عنوان المادة").fill("كولاب السيشن");
     await rows(page).getByRole("button", { name: "حفظ العنوان" }).click();
@@ -471,6 +485,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await uploadThroughEditor(page, { name: "a.csv", mimeType: "text/csv", buffer: Buffer.from("a,b") }, "بيانات");
     const before = (await storedRow("بيانات"))!.storage_path!;
 
+    await openMore(row(page, "بيانات"));
     await row(page, "بيانات").getByRole("button", { name: "استبدال الملف" }).click();
     await row(page, "بيانات").getByLabel("الملف الجديد").setInputFiles({
       name: "b.md", mimeType: "text/markdown", buffer: Buffer.from("# b"),
@@ -516,6 +531,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await lesson.getByRole("button", { name: "رفع", exact: true }).click();
     await expect(lesson.getByRole("progressbar")).toBeVisible();
     await expect(row(page, "ملف كبير")).toBeVisible({ timeout: 60_000 });
+    await openMore(row(page, "ملف كبير"));
     await expect(row(page, "ملف كبير").getByText("أكبر من 20 ميجا")).toBeVisible();
     await page.close();
   });
@@ -525,6 +541,8 @@ test.describe.serial("materials, viewer and presenter", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     for (const url of [`/admin/courses/${courseId}`, `/view/${material.html}`, `/view/${material.pdf}`]) {
       await page.goto(url);
+      // An earlier test ended the session, so the lesson's row starts closed.
+      if (!url.startsWith("/view")) await page.locator('[aria-controls^="lesson-panel-"]').first().click();
       await expect(page.getByTestId(url.startsWith("/view") ? "deck-container" : "material-row").first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
     }

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { Suspense } from "react";
 import { JoinForm } from "./join-form";
 import { AR } from "@/lib/strings.ar";
@@ -17,14 +18,17 @@ export default function JoinPage({
   params: Promise<{ code: string }>;
 }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-8">
-      <Suspense
-        fallback={
-          <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
-        }
-      >
-        <JoinContent params={params} />
-      </Suspense>
-    </main>
+    <>
+      <PageHeader />
+      <main className="flex flex-1 items-center justify-center px-4 py-8">
+        <Suspense
+          fallback={
+            <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
+          }
+        >
+          <JoinContent params={params} />
+        </Suspense>
+      </main>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AttendanceAdmin } from "@/components/attendance/admin-panel";
 import { CopyMessage } from "@/components/copy-message";
 import { KeepLastGood } from "@/components/keep-last-good";
+import { PageBody, PageHeader } from "@/components/page-header";
 import { SessionLive } from "@/components/session-live";
 import { SubmissionsList, type StudentWork } from "@/components/submissions-list";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -20,14 +21,29 @@ import { ActivityControls } from "./activity-controls";
 
 export const instant = false;
 
-function Frame({ failed, children }: { failed: boolean; children?: React.ReactNode }) {
+const home = { href: "/admin", label: AR.admin.heading };
+
+function Frame({
+  userName,
+  failed,
+  children,
+}: {
+  userName: string;
+  failed: boolean;
+  children?: React.ReactNode;
+}) {
   return (
     <KeepLastGood
       failed={failed}
       error={
-        <Alert variant="destructive">
-          <AlertDescription>{AR.activities.loadError}</AlertDescription>
-        </Alert>
+        <>
+          <PageHeader userName={userName} home={home} />
+          <PageBody>
+            <Alert variant="destructive">
+              <AlertDescription>{AR.activities.loadError}</AlertDescription>
+            </Alert>
+          </PageBody>
+        </>
       }
     >
       {children}
@@ -37,9 +53,9 @@ function Frame({ failed, children }: { failed: boolean; children?: React.ReactNo
 
 // Called as a function, not rendered as <LoadError />: the root element must stay a
 // Frame in both states, or React drops the page and what is typed in it.
-function loadFailed(error: { code?: string }) {
+function loadFailed(error: { code?: string }, userName: string) {
   console.error("AdminSessionPage: failed to load", error.code);
-  return <Frame failed />;
+  return <Frame userName={userName} failed />;
 }
 
 export default async function AdminSessionPage({
@@ -62,7 +78,7 @@ export default async function AdminSessionPage({
     .eq("id", sessionId)
     .eq("cohorts.courses.owner_id", admin.id)
     .maybeSingle();
-  if (session.error) return loadFailed(session.error);
+  if (session.error) return loadFailed(session.error, admin.fullName);
   if (!session.data) notFound();
   const { cohort_id: cohortId, lesson_id: lessonId } = session.data;
 
@@ -81,15 +97,15 @@ export default async function AdminSessionPage({
       .eq("cohort_id", cohortId)
       .order("joined_at"),
   ]);
-  if (activities.error) return loadFailed(activities.error);
-  if (opened.error) return loadFailed(opened.error);
-  if (enrollments.error) return loadFailed(enrollments.error);
+  if (activities.error) return loadFailed(activities.error, admin.fullName);
+  if (opened.error) return loadFailed(opened.error, admin.fullName);
+  if (enrollments.error) return loadFailed(enrollments.error, admin.fullName);
 
   const submissions = await supabase
     .from("submissions")
     .select("session_activity_id, user_id, body, submitted_at, is_late, submission_files(id, name)")
     .in("session_activity_id", opened.data.map((row) => row.id));
-  if (submissions.error) return loadFailed(submissions.error);
+  if (submissions.error) return loadFailed(submissions.error, admin.fullName);
 
   // Its failure stays in its own section.
   const attendance = await loadAdminAttendance(supabase, { ...session.data, id: sessionId });
@@ -130,18 +146,22 @@ export default async function AdminSessionPage({
     : null;
 
   return (
-    <Frame failed={false}>
-      <div className="min-w-0 space-y-4">
+    <Frame userName={admin.fullName} failed={false}>
+      <PageHeader
+        userName={admin.fullName}
+        home={home}
+        eyebrow={
+          <Link href={`/admin/cohorts/${cohortId}`} className="inline-flex min-h-11 items-center text-sm hover:underline">
+            ← {session.data.cohorts.name}
+          </Link>
+        }
+        title={session.data.lessons?.title}
+        subtitle={formatCairo(session.data.starts_at)}
+      />
+      <PageBody>
         <SessionLive sessionId={sessionId} renderedHash={!attendance ? "retry" : pulse.error ? null : pulse.data} />
-        <Link href={`/admin/cohorts/${cohortId}`} className="text-sm text-muted-foreground hover:underline">
-          ← {session.data.cohorts.name}
-        </Link>
-        <div>
-          <h1 dir={textDirection(session.data.lessons?.title ?? "")} className="text-2xl font-semibold">{session.data.lessons?.title}</h1>
-          <p className="text-sm text-muted-foreground">{formatCairo(session.data.starts_at)}</p>
-        </div>
         <section className="space-y-2">
-          <h2 className="text-base font-semibold">{AR.messages.heading}</h2>
+          <h2 className="text-xl font-bold">{AR.messages.heading}</h2>
           {message ? (
             <div className="flex flex-wrap items-start gap-2">
               <CopyMessage label={AR.messages.today} text={buildMessage("today", message)} />
@@ -185,11 +205,11 @@ export default async function AdminSessionPage({
           return (
             <Card key={activity.id} data-testid="session-activity" className="min-w-0">
               <CardHeader>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {AR.activities.kinds[activity.kind as "exercise" | "task"]} ·{" "}
                   {!row ? AR.activities.stateNew : isOpen ? AR.activities.stateOpen : AR.activities.stateClosed}
                 </p>
-                <CardTitle dir={textDirection(activity.title)} className="text-base">{activity.title}</CardTitle>
+                <CardTitle dir={textDirection(activity.title)} className="text-right text-base">{activity.title}</CardTitle>
                 {row?.due_at && (
                   <p className="text-sm">
                     {AR.activities.deadline}: {formatCairo(row.due_at)}
@@ -220,7 +240,7 @@ export default async function AdminSessionPage({
             </Card>
           );
         })}
-      </div>
+      </PageBody>
     </Frame>
   );
 }

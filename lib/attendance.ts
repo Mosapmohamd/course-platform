@@ -4,6 +4,9 @@ export const STATUSES = ["present", "late", "absent", "excused"] as const;
 export type Status = (typeof STATUSES)[number];
 export type Source = "code" | "manual";
 
+/** How long a code stays open. */
+export const OPEN_FOR_MS = 10 * 60_000;
+
 /** Students are marked late this long after the start: mark_attendance decides it. */
 export const LATE_AFTER_MS = 15 * 60_000;
 
