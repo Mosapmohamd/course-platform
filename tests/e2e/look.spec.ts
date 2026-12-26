@@ -585,6 +585,8 @@ test.describe.serial("the new look and the session list", () => {
     await visitor.goto("/login");
     await visitor.keyboard.press("Tab");
     for (const item of [visitor.getByLabel("الإيميل"), visitor.getByRole("button", { name: "دخول" })]) {
+      // The form streams in: focusing it while still hidden does nothing.
+      await expect(item).toBeVisible();
       await item.focus();
       await expect.poll(() => outline(item)).toBe(`solid ${BLUE} 2px`);
     }
@@ -594,9 +596,11 @@ test.describe.serial("the new look and the session list", () => {
     await page.goto(`/s/${sessionId}`);
     await page.keyboard.press("Tab");
     const signOut = page.getByRole("button", { name: "تسجيل الخروج" });
+    await expect(signOut).toBeVisible();
     await signOut.focus();
     await expect.poll(() => outline(signOut)).toBe(`solid ${WHITE} 2px`);
     const code = page.getByTestId("attendance-section").getByRole("textbox");
+    await expect(code).toBeVisible();
     await code.focus();
     await expect.poll(() => outline(code)).toBe(`solid ${BLUE} 2px`);
     await page.close();
