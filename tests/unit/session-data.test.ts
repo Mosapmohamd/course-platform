@@ -22,6 +22,7 @@ function client(overrides: Record<string, Result> = {}) {
     materials: ok([]),
     session_activities: ok([]),
     submissions: ok([]),
+    attendance: ok(null),
     ...overrides,
   };
   const query = (result: Result) => {
@@ -79,5 +80,21 @@ describe("loadStudentSession", () => {
 
   it("works without a live hash", async () => {
     expect(await load({ rpc: failed })).toMatchObject({ status: "ok", pulse: null });
+  });
+
+  it("keeps the rest of the page when attendance fails", async () => {
+    expect(await load({ attendance: failed })).toMatchObject({
+      status: "ok",
+      materials: [],
+      work: [],
+      attendance: null,
+    });
+  });
+
+  it("returns this student's record", async () => {
+    const marked_at = "2026-12-27T17:03:00Z";
+    expect(await load({ attendance: ok({ status: "late", marked_at }) })).toMatchObject({
+      attendance: { record: { status: "late", markedAt: marked_at } },
+    });
   });
 });

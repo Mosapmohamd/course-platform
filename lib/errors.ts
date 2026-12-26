@@ -35,6 +35,9 @@ export type ErrorCode =
   | "due_required"
   | "activity_in_use"
   | "nothing_accepted"
+  | "wrong_code"
+  | "code_expired"
+  | "network"
   | "unexpected";
 
 export type ActionResult<T = void> =

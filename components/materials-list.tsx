@@ -1,4 +1,4 @@
-import { buttonVariants } from "@/components/ui/button";
+import { OutlineLink } from "@/components/outline-link";
 import { textDirection } from "@/lib/direction";
 import { viewerKind } from "@/lib/files";
 import { AR } from "@/lib/strings.ar";
@@ -10,8 +10,6 @@ export type StudentMaterial = {
   file_name: string | null;
   mime_type: string | null;
 };
-
-const action = buttonVariants({ variant: "outline", size: "sm" });
 
 export function MaterialsList({ materials }: { materials: StudentMaterial[] }) {
   if (materials.length === 0) {
@@ -33,20 +31,20 @@ export function MaterialsList({ materials }: { materials: StudentMaterial[] }) {
           </span>
           <span className="flex flex-wrap gap-2">
             {material.url !== null ? (
-              <a href={material.url} target="_blank" rel="noopener noreferrer" className={action}>
+              <OutlineLink href={material.url} target="_blank" rel="noopener noreferrer">
                 {AR.materials.openLink}
-              </a>
+              </OutlineLink>
             ) : (
               <>
                 {/* A new tab, so a half-written answer and chosen files stay here. */}
                 {viewerKind(material.file_name, material.mime_type) && (
-                  <a href={`/view/${material.id}`} target="_blank" rel="noopener" className={action}>
+                  <OutlineLink href={`/view/${material.id}`} target="_blank" rel="noopener">
                     {AR.materials.view}
-                  </a>
+                  </OutlineLink>
                 )}
-                <a href={`/files/material/${material.id}`} className={action}>
+                <OutlineLink href={`/files/material/${material.id}`}>
                   {AR.materials.download}
-                </a>
+                </OutlineLink>
               </>
             )}
           </span>

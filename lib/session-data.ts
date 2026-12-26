@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
 /**
- * Everything the student session page shows. Materials and work load apart, so
- * one failing leaves the meeting link and the other section in place: null means
+ * Everything the student session page shows. Each section loads apart, so
+ * one failing leaves the meeting link and the others in place: null means
  * that section failed.
  */
 export async function loadStudentSession(
@@ -17,7 +17,7 @@ export async function loadStudentSession(
 
   const session = await supabase
     .from("sessions")
-    .select("id, cohort_id, lesson_id, starts_at, meet_url, lessons(title), cohorts!inner(meet_url)")
+    .select("id, cohort_id, lesson_id, starts_at, ends_at, meet_url, lessons(title), cohorts!inner(meet_url)")
     .eq("id", sessionId)
     .maybeSingle();
   if (session.error) return failed("session", session.error);
@@ -33,7 +33,8 @@ export async function loadStudentSession(
   if (enrollment.error) return failed("enrollment", enrollment.error);
   if (!enrollment.data) return { status: "not_found" as const };
 
-  const [materials, work] = await Promise.all([
+  const [attendance, materials, work] = await Promise.all([
+    loadAttendance(supabase, sessionId, userId, session.data.ends_at),
     loadMaterials(supabase, session.data.lesson_id),
     loadWork(supabase, sessionId, userId),
   ]);
@@ -44,6 +45,7 @@ export async function loadStudentSession(
     title: session.data.lessons?.title ?? "",
     startsAt: session.data.starts_at,
     meetUrl: session.data.meet_url ?? session.data.cohorts.meet_url,
+    attendance,
     materials,
     work,
   };
@@ -52,6 +54,28 @@ export async function loadStudentSession(
 function failed(what: string, error: { code?: string }) {
   console.error(`SessionPage: failed to load ${what}`, error.code);
   return { status: "error" as const };
+}
+
+async function loadAttendance(
+  supabase: SupabaseClient<Database>,
+  sessionId: string,
+  userId: string,
+  endsAt: string
+) {
+  const { data, error } = await supabase
+    .from("attendance")
+    .select("status, marked_at")
+    .eq("session_id", sessionId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    failed("attendance", error);
+    return null;
+  }
+  return {
+    record: data && { status: data.status, markedAt: data.marked_at },
+    msUntilEnd: Date.parse(endsAt) - Date.now(),
+  };
 }
 
 /** Row-level security decides what this student may see. */

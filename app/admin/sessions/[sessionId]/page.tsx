@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AttendanceAdmin } from "@/components/attendance/admin-panel";
 import { CopyMessage } from "@/components/copy-message";
 import { KeepLastGood } from "@/components/keep-last-good";
 import { SessionLive } from "@/components/session-live";
 import { SubmissionsList, type StudentWork } from "@/components/submissions-list";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { loadAdminAttendance } from "@/lib/attendance-service";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid } from "@/lib/files";
 import { textDirection } from "@/lib/direction";
@@ -89,6 +91,9 @@ export default async function AdminSessionPage({
     .in("session_activity_id", opened.data.map((row) => row.id));
   if (submissions.error) return loadFailed(submissions.error);
 
+  // Its failure stays in its own section.
+  const attendance = await loadAdminAttendance(supabase, { ...session.data, id: sessionId });
+
   function rowsFor(sessionActivityId: string): StudentWork[] {
     const answers = new Map(
       submissions.data!
@@ -127,7 +132,7 @@ export default async function AdminSessionPage({
   return (
     <Frame failed={false}>
       <div className="min-w-0 space-y-4">
-        <SessionLive sessionId={sessionId} renderedHash={pulse.error ? null : pulse.data} />
+        <SessionLive sessionId={sessionId} renderedHash={!attendance ? "retry" : pulse.error ? null : pulse.data} />
         <Link href={`/admin/cohorts/${cohortId}`} className="text-sm text-muted-foreground hover:underline">
           ← {session.data.cohorts.name}
         </Link>
@@ -146,6 +151,25 @@ export default async function AdminSessionPage({
             <p className="text-sm text-destructive">{AR.admin.siteUrlMissing}</p>
           )}
         </section>
+        <KeepLastGood
+          failed={!attendance}
+          error={
+            <Alert variant="destructive">
+              <AlertDescription>{AR.activities.loadError}</AlertDescription>
+            </Alert>
+          }
+        >
+          {attendance && (
+            <AttendanceAdmin
+              sessionId={sessionId}
+              window={attendance.window}
+              lateAt={formatCairo(attendance.lateAfter)}
+              msUntilLate={attendance.msUntilLate}
+              rows={attendance.rows}
+              counts={attendance.counts}
+            />
+          )}
+        </KeepLastGood>
         {activities.data.length === 0 && (
           <p className="text-sm text-muted-foreground">{AR.activities.noneInLesson}</p>
         )}
