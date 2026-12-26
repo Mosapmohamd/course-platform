@@ -472,6 +472,7 @@ test.describe.serial("exercises, tasks and answers", () => {
     const deleting = await adminPage.context().newPage();
     await deleting.goto(`/admin/courses/${courseId}`);
     const row = deleting.getByTestId("activity-row").filter({ hasText: "تاسك الأسبوع" });
+    await openMore(row);
     await row.getByRole("button", { name: "مسح" }).click();
     await row.getByRole("button", { name: "تأكيد المسح" }).click();
     await expect(row.getByText("مينفعش يتمسح")).toBeVisible();

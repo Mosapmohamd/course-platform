@@ -474,7 +474,8 @@ test.describe.serial("the new look and the session list", () => {
   async function rowsPage(name: string, width: number) {
     const { courseId, lessonId } = await oneSession(name, -HOUR, HOUR);
     for (const [position, file] of [[1, "ملف أول بعنوان طويل"], [2, "ملف تاني"]] as const) {
-      const path = `${courseId}/${lessonId}/${position}.csv`;
+      // A real name shape: saving a material refuses any other.
+      const path = `${courseId}/${lessonId}/${crypto.randomUUID()}.csv`;
       const { error } = await api.storage.from("materials").upload(path, new Blob(["a,b\n"], { type: "text/csv" }));
       expect(error).toBeNull();
       await insert(api, "materials", {
