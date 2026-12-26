@@ -531,6 +531,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await lesson.getByRole("button", { name: "رفع", exact: true }).click();
     await expect(lesson.getByRole("progressbar")).toBeVisible();
     await expect(row(page, "ملف كبير")).toBeVisible({ timeout: 60_000 });
+    await openMore(row(page, "ملف كبير"));
     await expect(row(page, "ملف كبير").getByText("أكبر من 20 ميجا")).toBeVisible();
     await page.close();
   });
