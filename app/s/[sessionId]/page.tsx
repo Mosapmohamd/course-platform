@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CodeForm } from "@/components/attendance/code-form";
 import { AnswerForm, type SavedAnswer } from "@/components/answer-form";
 import { KeepLastGood } from "@/components/keep-last-good";
 import { Markdown } from "@/components/markdown";
@@ -83,7 +84,7 @@ export default async function StudentSessionPage({
             {/* A section that failed is asked for again on the next turn. */}
             <SessionLive
               sessionId={sessionId}
-              renderedHash={ok.materials && ok.work ? ok.pulse : "retry"}
+              renderedHash={ok.attendance && ok.materials && ok.work ? ok.pulse : "retry"}
             />
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">{formatCairo(ok.startsAt)}</p>
@@ -97,6 +98,18 @@ export default async function StudentSessionPage({
                 {AR.live.join}
               </a>
             </div>
+
+            <Section testId="attendance-section" heading={AR.attendance.heading} failed={!ok.attendance}>
+              {ok.attendance && (
+                <CodeForm
+                  key={`${user.id}:${sessionId}`}
+                  sessionId={sessionId}
+                  userId={user.id}
+                  record={ok.attendance.record}
+                  msUntilEnd={ok.attendance.msUntilEnd}
+                />
+              )}
+            </Section>
 
             <Section testId="materials-section" heading={AR.materials.heading} failed={!ok.materials}>
               {ok.materials && <MaterialsList materials={ok.materials} />}
