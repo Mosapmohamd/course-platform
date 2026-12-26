@@ -70,6 +70,8 @@ export default async function StudentSessionPage({
 
   const clock = ok && {
     sessionId,
+    startsAt: ok.startsAt,
+    endsAt: ok.endsAt,
     msToStart: Date.parse(ok.startsAt) - now,
     msToEnd: Date.parse(ok.endsAt) - now,
   };
@@ -95,7 +97,7 @@ export default async function StudentSessionPage({
             <Hero
               title={ok.title}
               subtitle={formatCairo(ok.startsAt)}
-              aside={<Countdown {...clock!} endsAt={`${AR.countdown.endsAt} ${formatCairoClock(ok.endsAt)}`} />}
+              aside={<Countdown {...clock!} endsLabel={`${AR.countdown.endsAt} ${formatCairoClock(ok.endsAt)}`} />}
             >
               <JoinMeet href={ok.meetUrl} testId="join-meet" {...clock!} />
             </Hero>

@@ -47,8 +47,8 @@ export function PageHeader({
   return (
     <header>
       <div className="on-blue w-full bg-primary text-white">
-        <div className="mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-5">
-          <span dir="ltr" className="font-heading font-bold">
+        <div className="mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 px-5 sm:gap-x-4">
+          <span dir="ltr" className="font-heading text-[0.95rem] font-bold sm:text-base">
             {AR.app.brand}
           </span>
           {home && (
@@ -58,7 +58,12 @@ export function PageHeader({
           )}
           {userName && (
             <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-3">
-              <span dir={textDirection(userName)} className="text-right min-w-0 truncate text-sm">
+              {/* Left out on a phone, so the band stays one line. */}
+              <span
+                data-testid="header-user"
+                dir={textDirection(userName)}
+                className="hidden min-w-0 truncate text-right text-sm sm:block"
+              >
                 {userName}
               </span>
               <SignOutButton />

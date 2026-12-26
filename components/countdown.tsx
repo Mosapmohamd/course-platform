@@ -1,20 +1,27 @@
 "use client";
 
-import { countdown } from "@/lib/countdown";
+import { countdown, countdownKeys } from "@/lib/countdown";
 import { AR } from "@/lib/strings.ar";
 import { useRemaining } from "@/lib/use-remaining";
 
-export type Clock = { sessionId: string; msToStart: number; msToEnd: number };
+export type Clock = {
+  sessionId: string;
+  startsAt: string;
+  endsAt: string;
+  msToStart: number;
+  msToEnd: number;
+};
 
 /** The session's time left by the server's clock, not the phone's. */
-export function useCountdown({ sessionId, msToStart, msToEnd }: Clock) {
-  const start = useRemaining(`start:${sessionId}`, msToStart);
-  const end = useRemaining(`end:${sessionId}`, msToEnd);
+export function useCountdown({ sessionId, startsAt, endsAt, msToStart, msToEnd }: Clock) {
+  const keys = countdownKeys(sessionId, startsAt, endsAt);
+  const start = useRemaining(keys.start, msToStart);
+  const end = useRemaining(keys.end, msToEnd);
   return countdown(start, end);
 }
 
 /** The header's right-hand column: a clock before the session, a live mark during it. */
-export function Countdown({ endsAt, ...clock }: Clock & { endsAt: string }) {
+export function Countdown({ endsLabel, ...clock }: Clock & { endsLabel: string }) {
   const left = useCountdown(clock);
   const t = AR.countdown;
 
@@ -28,7 +35,7 @@ export function Countdown({ endsAt, ...clock }: Clock & { endsAt: string }) {
               <span aria-hidden="true" className="live-dot" />
               {t.running}
             </p>
-            <p className="pt-1">{endsAt}</p>
+            <p className="pt-1">{endsLabel}</p>
           </>
         )}
         {left.phase === "over" && <p className="font-heading text-xl font-bold">{t.over}</p>}

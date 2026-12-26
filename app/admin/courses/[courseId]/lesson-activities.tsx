@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Markdown } from "@/components/markdown";
+import { MoreButton, MorePanel } from "@/components/row-more";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -172,6 +173,7 @@ function ActivityRow({
   isLast: boolean;
 }) {
   const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
+  const [open, setOpen] = useState(false);
   const { error, setError, isPending, run } = useAction();
 
   useEffect(() => {
@@ -181,66 +183,82 @@ function ActivityRow({
     };
   }, [setError]);
 
+  const panel = `more-${activity.id}`;
+
   return (
-    <li data-testid="activity-row" className="min-w-0 space-y-2 border-t border-input py-3">
+    <li data-testid="activity-row" className="min-w-0 border-t border-input py-2">
       <ErrorAlert error={error} />
-      <p className="text-sm">{AR.activities.kinds[activity.kind]}</p>
-      <p dir={textDirection(activity.title)} className="text-right text-sm font-medium text-foreground [overflow-wrap:anywhere]">
-        {activity.title}
-      </p>
-      {mode === "edit" ? (
+      {/* The closed row is this one line. */}
+      <div className="flex min-w-0 items-center gap-2 py-1">
+        <div className="min-w-0 flex-1">
+          <p
+            dir={textDirection(activity.title)}
+            className="text-right font-semibold text-foreground [overflow-wrap:anywhere]"
+          >
+            {activity.title}
+          </p>
+          <p className="text-sm text-muted-foreground">{AR.activities.kinds[activity.kind]}</p>
+        </div>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setMode("edit")}>
+          {AR.admin.editButton}
+        </Button>
+        <MoreButton open={open} onToggle={() => setOpen(!open)} title={activity.title} panelId={panel} />
+      </div>
+
+      {mode === "edit" && (
         <ActivityForm
           lessonId={lessonId}
           activity={activity}
           position={activity.position}
           onDone={() => setMode("view")}
         />
-      ) : mode === "delete" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-destructive">{AR.activities.removeConfirmText}</p>
-          <Button
-            type="button"
-            size="sm"
-            variant="destructive"
-            disabled={isPending}
-            onClick={() => run(() => deleteActivity(activity.id))}
-          >
-            {AR.materials.removeConfirm}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setMode("view")}>
-            {AR.admin.cancel}
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button type="button" size="sm" variant="ghost" onClick={() => setMode("edit")}>
-            {AR.admin.editButton}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={AR.activities.moveUp}
-            disabled={isPending || isFirst}
-            onClick={() => run(() => moveActivity(activity.id, "up"))}
-          >
-            ↑
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={AR.activities.moveDown}
-            disabled={isPending || isLast}
-            onClick={() => run(() => moveActivity(activity.id, "down"))}
-          >
-            ↓
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setMode("delete")}>
-            {AR.materials.remove}
-          </Button>
-        </div>
       )}
+
+      <MorePanel id={panel} open={open}>
+        {mode === "delete" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-destructive">{AR.activities.removeConfirmText}</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              disabled={isPending}
+              onClick={() => run(() => deleteActivity(activity.id))}
+            >
+              {AR.materials.removeConfirm}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setMode("view")}>
+              {AR.admin.cancel}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-label={AR.activities.moveUp}
+              disabled={isPending || isFirst}
+              onClick={() => run(() => moveActivity(activity.id, "up"))}
+            >
+              ↑
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-label={AR.activities.moveDown}
+              disabled={isPending || isLast}
+              onClick={() => run(() => moveActivity(activity.id, "down"))}
+            >
+              ↓
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setMode("delete")}>
+              {AR.materials.remove}
+            </Button>
+          </div>
+        )}
+      </MorePanel>
     </li>
   );
 }

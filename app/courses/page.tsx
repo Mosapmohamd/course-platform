@@ -142,6 +142,8 @@ async function CoursesContent() {
   const first = featured?.session;
   const clock = first && {
     sessionId: first.id,
+    startsAt: first.starts_at,
+    endsAt: first.ends_at,
     msToStart: Date.parse(first.starts_at) - now,
     msToEnd: Date.parse(first.ends_at) - now,
   };
@@ -153,7 +155,7 @@ async function CoursesContent() {
         eyebrow={<h1 className="text-sm font-semibold">{AR.courses.heading}</h1>}
         aside={
           first && (
-            <Countdown {...clock!} endsAt={`${AR.countdown.endsAt} ${formatCairoClock(first.ends_at)}`} />
+            <Countdown {...clock!} endsLabel={`${AR.countdown.endsAt} ${formatCairoClock(first.ends_at)}`} />
           )
         }
       >

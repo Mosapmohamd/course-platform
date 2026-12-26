@@ -106,7 +106,7 @@ async function session(cohortId: string, lessonId: string, from: number, to: num
   ).id;
 }
 
-test.describe("the new look and the session list", () => {
+test.describe.serial("the new look and the session list", () => {
   test.beforeAll(async ({ browser }) => {
     suffix = `${Date.now()}-${crypto.randomUUID().slice(0, 5)}`;
     api = await apiAs("admin1@example.com");

@@ -242,9 +242,11 @@ export default async function AdminCoursePage({
           clock && (
             <Countdown
               sessionId={clock.id}
+              startsAt={clock.startsAt}
+              endsAt={clock.endsAt}
               msToStart={Date.parse(clock.startsAt) - now}
               msToEnd={Date.parse(clock.endsAt) - now}
-              endsAt={`${AR.countdown.endsAt} ${formatCairoClock(clock.endsAt)}`}
+              endsLabel={`${AR.countdown.endsAt} ${formatCairoClock(clock.endsAt)}`}
             />
           )
         }

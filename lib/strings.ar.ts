@@ -236,6 +236,7 @@ export const AR = {
     pastDueLocked: "الديدلاين عدّى، فمبقاش ينفع تعدل إجابتك.",
   },
   spine: {
+    more: "المزيد",
     finished: "خلصت",
     running: "شغالة دلوقتي",
     noDate: "الميعاد لسه ماتحددش",

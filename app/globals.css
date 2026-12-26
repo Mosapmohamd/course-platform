@@ -119,8 +119,9 @@
   input:not([type="checkbox"], [type="radio"], .sr-only) {
     min-height: 44px;
   }
+  /* Coral would read as an error here, and coral means "happening now" only. */
   :focus-visible {
-    outline: 3px solid var(--live);
+    outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
   .on-blue :focus-visible {
@@ -201,7 +202,8 @@
 }
 .fold[data-open] {
   grid-template-rows: 1fr;
-  visibility: visible;
+  /* Not "visible": a fold inside a closed one must stay hidden with it. */
+  visibility: inherit;
   transition: grid-template-rows 0.4s var(--ease);
 }
 .fold > div {

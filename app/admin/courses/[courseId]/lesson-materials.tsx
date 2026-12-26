@@ -4,6 +4,7 @@ import { OutlineLink } from "@/components/outline-link";
 import { textDirection } from "@/lib/direction";
 import { useEffect, useState, useTransition } from "react";
 import { KindBadge } from "@/components/kind-badge";
+import { MoreButton, MorePanel } from "@/components/row-more";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,21 +109,26 @@ function VisibilitySelect({
   value,
   onChange,
   disabled,
+  compact = false,
 }: {
   id: string;
   value: Visibility;
   onChange: (value: Visibility) => void;
   disabled: boolean;
+  /** In a file's row: the label is for screen readers only. */
+  compact?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Label htmlFor={id}>{AR.materials.visibilityLabel}</Label>
+    <div className={compact ? "shrink-0" : "flex flex-wrap items-center gap-2"}>
+      <Label htmlFor={id} className={compact ? "sr-only" : undefined}>
+        {AR.materials.visibilityLabel}
+      </Label>
       <select
         id={id}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value as Visibility)}
-        className="max-w-full rounded-[10px] border-2 border-input bg-background px-2"
+        className={`rounded-[10px] border-2 border-input bg-background ${compact ? "w-28 px-1 sm:w-auto sm:px-2" : "max-w-full px-2"}`}
       >
         {VISIBILITIES.map((option) => (
           <option key={option} value={option}>
@@ -269,6 +275,7 @@ function MaterialRow({
   isLast: boolean;
 }) {
   const [mode, setMode] = useState<"view" | "rename" | "replace" | "delete">("view");
+  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(material.title);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<ErrorCode | null>(null);
@@ -324,50 +331,60 @@ function MaterialRow({
       return result.ok ? null : result.error;
     });
 
+  const panel = `more-${material.id}`;
+
   return (
-    <li data-testid="material-row" className="min-w-0 space-y-2 border-t border-input py-3">
+    <li data-testid="material-row" className="min-w-0 border-t border-input py-2">
       <ErrorAlert error={fileError ?? error} />
 
-      {mode === "rename" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            aria-label={AR.materials.titleLabel}
-            dir="auto"
-            value={title}
-            disabled={isPending}
-            onChange={(e) => setTitle(e.target.value)}
-            className="min-w-0 flex-1"
-          />
-          <Button type="button" size="sm" disabled={isPending} onClick={() => save({ title })}>
-            {AR.materials.saveTitle}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setMode("view")}>
-            {AR.admin.cancel}
-          </Button>
-        </div>
-      ) : (
-        <div className="flex min-w-0 items-center gap-3">
-          <KindBadge fileName={material.url !== null ? null : material.fileName} />
-          <div className="min-w-0">
-            <p dir={textDirection(material.title)} className="text-right font-semibold text-foreground [overflow-wrap:anywhere]">
-              {material.title}
-            </p>
-            <p dir="ltr" className="truncate text-right text-sm text-muted-foreground">
-              {material.fileName ?? material.url}
-            </p>
-            {material.size !== null && isLargeFile(material.size) && (
-              <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
-            )}
-          </div>
-        </div>
-      )}
+      {/* The closed row is this one line. */}
+      <div className="flex min-w-0 items-center gap-2 py-1">
+        <KindBadge fileName={material.url !== null ? null : material.fileName} />
+        <p
+          dir={textDirection(material.title)}
+          className="min-w-0 flex-1 text-right font-semibold text-foreground [overflow-wrap:anywhere]"
+        >
+          {material.title}
+        </p>
+        <VisibilitySelect
+          compact
+          id={`visibility-${material.id}`}
+          value={material.visibility}
+          disabled={isPending}
+          onChange={(visibility) => save({ visibility })}
+        />
+        <MoreButton open={open} onToggle={() => setOpen(!open)} title={material.title} panelId={panel} />
+      </div>
 
-      <VisibilitySelect
-        id={`visibility-${material.id}`}
-        value={material.visibility}
-        disabled={isPending}
-        onChange={(visibility) => save({ visibility })}
-      />
+      {/* Outside the panel: an upload is seen even when the row is closed. */}
+      {percent !== null && <Progress percent={percent} />}
+
+      <MorePanel id={panel} open={open}>
+        <p dir="ltr" className="truncate text-right text-sm text-muted-foreground">
+          {material.fileName ?? material.url}
+        </p>
+        {material.size !== null && isLargeFile(material.size) && (
+          <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
+        )}
+
+        {mode === "rename" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              aria-label={AR.materials.titleLabel}
+              dir="auto"
+              value={title}
+              disabled={isPending}
+              onChange={(e) => setTitle(e.target.value)}
+              className="min-w-0 flex-1 bg-white"
+            />
+            <Button type="button" size="sm" disabled={isPending} onClick={() => save({ title })}>
+              {AR.materials.saveTitle}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setMode("view")}>
+              {AR.admin.cancel}
+            </Button>
+          </div>
+        )}
 
       {mode === "replace" && (
         <div className="space-y-2">
@@ -382,7 +399,6 @@ function MaterialRow({
           {file && !fileError && isLargeFile(file.size) && (
             <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
           )}
-          {percent !== null && <Progress percent={percent} />}
           <div className="flex gap-2">
             <Button
               type="button"
@@ -489,6 +505,7 @@ function MaterialRow({
           </Button>
         </div>
       )}
+      </MorePanel>
     </li>
   );
 }

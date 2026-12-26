@@ -6,6 +6,7 @@ import {
   test,
   type Browser,
   type BrowserContext,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -95,6 +96,12 @@ async function addFile(
     visibility: options.visibility ?? "always",
   });
   material[key] = row.id;
+}
+
+/** A row's other actions sit behind its "more" button. */
+async function openMore(item: Locator) {
+  const more = item.getByRole("button", { name: /^المزيد/ });
+  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
 }
 
 test.describe.serial("materials, viewer and presenter", () => {
@@ -396,6 +403,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await page.clock.install();
     await openEditor(page);
     await uploadThroughEditor(page, { name: "محاضرة 2.pdf", mimeType: "application/pdf", buffer: deckPdf }, "محاضرة");
+    await openMore(row(page, "محاضرة"));
     await expect(row(page, "محاضرة").getByRole("link", { name: "عرض" })).toBeVisible();
 
     await page.clock.fastForward("02:00:00");
@@ -421,6 +429,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await lesson.getByRole("button", { name: "رفع", exact: true }).click();
     await expect(row(page, "دفتر")).toBeVisible({ timeout: 30_000 });
     expect((await storedRow("دفتر"))?.mime_type).toBe("application/octet-stream");
+    await openMore(row(page, "دفتر"));
     await expect(row(page, "دفتر").getByRole("link", { name: "عرض" })).toHaveCount(0);
 
     const download = page.waitForEvent("download");
@@ -443,6 +452,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await lesson.getByRole("button", { name: "حفظ الرابط" }).click();
     await expect(row(page, "رابط كولاب")).toBeVisible();
 
+    await openMore(row(page, "رابط كولاب"));
     await row(page, "رابط كولاب").getByRole("button", { name: "تعديل العنوان" }).click();
     await rows(page).getByLabel("عنوان المادة").fill("كولاب السيشن");
     await rows(page).getByRole("button", { name: "حفظ العنوان" }).click();
@@ -472,6 +482,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     await uploadThroughEditor(page, { name: "a.csv", mimeType: "text/csv", buffer: Buffer.from("a,b") }, "بيانات");
     const before = (await storedRow("بيانات"))!.storage_path!;
 
+    await openMore(row(page, "بيانات"));
     await row(page, "بيانات").getByRole("button", { name: "استبدال الملف" }).click();
     await row(page, "بيانات").getByLabel("الملف الجديد").setInputFiles({
       name: "b.md", mimeType: "text/markdown", buffer: Buffer.from("# b"),

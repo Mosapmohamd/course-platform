@@ -3,6 +3,17 @@ export type Countdown =
   | { phase: "running" }
   | { phase: "over" };
 
+/**
+ * The names the two counts are kept under. They carry the session's real times,
+ * so a moved session is a new count, not the old one carried on.
+ */
+export function countdownKeys(sessionId: string, startsAt: string, endsAt: string) {
+  return {
+    start: `start:${sessionId}:${Date.parse(startsAt)}`,
+    end: `end:${sessionId}:${Date.parse(endsAt)}`,
+  };
+}
+
 /** From the milliseconds to the start and to the end, by the server's clock. */
 export function countdown(msToStart: number, msToEnd: number): Countdown {
   if (msToEnd <= 0) return { phase: "over" };
