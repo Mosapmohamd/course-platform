@@ -272,7 +272,7 @@ test.describe.serial("materials, viewer and presenter", () => {
     expect(await border("تحميل")).not.toBe("rgba(0, 0, 0, 0)");
     await page.goto(`/admin/courses/${courseId}`);
     // The links sit behind each file row's "more" button.
-    await expect(page.getByTestId("material-row").first()).toBeVisible();
+    await expect(page.getByTestId("material-row").filter({ visible: true }).first()).toBeVisible();
     for (const item of await page.getByTestId("material-row").filter({ visible: true }).all()) await openMore(item);
     for (const name of ["عرض", "تحميل"]) expect(await border(name)).not.toBe("rgba(0, 0, 0, 0)");
     await page.close();
