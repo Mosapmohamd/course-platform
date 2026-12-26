@@ -11,7 +11,7 @@ const NEXT_KEYS = ["ArrowLeft", "PageDown", " "];
 const PREVIOUS_KEYS = ["ArrowRight", "PageUp"];
 
 /** Draws one PDF page at a time, sized to the space it has. */
-export function PdfDeck({ fileUrl }: { fileUrl: string }) {
+export function PdfDeck({ fileUrl, arrowKeys = true }: { fileUrl: string; arrowKeys?: boolean }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -99,6 +99,8 @@ export function PdfDeck({ fileUrl }: { fileUrl: string }) {
     if (!pages) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      // Where the arrows mean something else, and Space presses a button.
+      if (!arrowKeys && !event.key.startsWith("Page")) return;
       const back = PREVIOUS_KEYS.includes(event.key) || (event.key === " " && event.shiftKey);
       if (!back && !NEXT_KEYS.includes(event.key)) return;
       // Also stops Space from pressing whichever button has focus.
@@ -107,7 +109,7 @@ export function PdfDeck({ fileUrl }: { fileUrl: string }) {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pages]);
+  }, [pages, arrowKeys]);
 
   return (
     <div

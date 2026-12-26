@@ -1,10 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { isUuid } from "./files";
+import { previewKind } from "./preview";
 import { AR } from "./strings.ar";
 
 const SIGNED_LINK_SECONDS = 60;
 const NO_STORE = { "Cache-Control": "no-store" };
+// Sec-Fetch-Dest values that would let the browser render a file as a page.
+const AS_A_PAGE = ["document", "iframe", "frame", "object", "embed"];
 
 function text(message: string, status: number): Response {
   return new Response(message, {
@@ -20,11 +23,16 @@ function redirectTo(location: string): Response {
 /**
  * Reads the row as the signed-in user, so row-level security decides access, then
  * redirects to a short-lived link that downloads under the original name.
+ *
+ * With `view`, a submission file of a type the page can show gets the link without
+ * the download option. A student chooses the stored content type, so a link opened
+ * as a page of its own still downloads.
  */
 export async function handleFileDownload(
   supabase: SupabaseClient<Database>,
   kind: string,
-  id: string
+  id: string,
+  { view = false, destination = null }: { view?: boolean; destination?: string | null } = {}
 ): Promise<Response> {
   if (kind !== "material" && kind !== "submission") return text(AR.notFound.heading, 404);
 
@@ -62,9 +70,14 @@ export async function handleFileDownload(
   }
   if (!file) return text(AR.notFound.heading, 404);
 
+  const shown =
+    view &&
+    kind === "submission" &&
+    previewKind(file.name) !== "other" &&
+    !AS_A_PAGE.includes(destination ?? "");
   const { data: signed, error: signError } = await supabase.storage
     .from(kind === "material" ? "materials" : "submissions")
-    .createSignedUrl(file.path, SIGNED_LINK_SECONDS, { download: file.name });
+    .createSignedUrl(file.path, SIGNED_LINK_SECONDS, shown ? {} : { download: file.name });
   if (signError || !signed) {
     console.error("file download: failed to sign", signError?.message);
     return /not found/i.test(signError?.message ?? "")
