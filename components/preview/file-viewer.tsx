@@ -92,7 +92,15 @@ export function FileViewer({
             <Download aria-hidden="true" />
           </a>
         )}
-        <Button ref={closeButton} type="button" size="icon" variant="ghost" aria-label={AR.preview.close} onClick={onClose}>
+        {/* Closed before it is removed: nothing outside an open modal can take the focus back. */}
+        <Button
+          ref={closeButton}
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={AR.preview.close}
+          onClick={() => dialog.current?.close()}
+        >
           <X aria-hidden="true" />
         </Button>
       </header>
