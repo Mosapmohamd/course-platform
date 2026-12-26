@@ -5,9 +5,9 @@ import { useRef } from "react";
 import { HtmlDeck } from "@/components/deck/html-deck";
 import { PdfDeck } from "@/components/deck/pdf-deck";
 import { PresentButton } from "@/components/deck/present-button";
-import { buttonVariants } from "@/components/ui/button";
+import { OutlineLink } from "@/components/outline-link";
+import { textDirection } from "@/lib/direction";
 import { AR } from "@/lib/strings.ar";
-import { cn } from "@/lib/utils";
 
 export function DeckViewer({
   materialId,
@@ -30,14 +30,14 @@ export function DeckViewer({
           <Link href={backHref} className="text-sm text-muted-foreground hover:underline">
             ← {AR.viewer.back}
           </Link>
-          <h1 dir="auto" className="truncate text-lg font-semibold">
+          <h1 dir={textDirection(title)} className="truncate text-lg font-semibold">
             {title}
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <a href={fileUrl} className={cn(buttonVariants({ variant: "outline" }))}>
+          <OutlineLink href={fileUrl} size="default">
             {AR.materials.download}
-          </a>
+          </OutlineLink>
           <PresentButton container={container} />
         </div>
       </div>

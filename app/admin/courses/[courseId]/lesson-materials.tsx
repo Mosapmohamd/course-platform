@@ -1,8 +1,10 @@
 "use client";
 
+import { OutlineLink } from "@/components/outline-link";
+import { textDirection } from "@/lib/direction";
 import { useEffect, useState, useTransition } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteMaterial, moveMaterial, saveMaterial } from "@/lib/actions/materials";
@@ -18,7 +20,6 @@ import {
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/client";
 import { uploadWithProgress } from "@/lib/upload";
-import { cn } from "@/lib/utils";
 
 type Visibility = "always" | "after_session" | "admin_only";
 
@@ -35,8 +36,6 @@ export type MaterialItem = {
 };
 
 const VISIBILITIES: Visibility[] = ["always", "after_session", "admin_only"];
-
-const linkStyle = cn(buttonVariants({ variant: "outline", size: "sm" }));
 
 /** What is already saved, in the shape saveMaterial expects. */
 function sourceOf(material: MaterialItem) {
@@ -347,7 +346,7 @@ function MaterialRow({
         </div>
       ) : (
         <div className="min-w-0">
-          <p dir="auto" className="truncate text-sm font-medium text-foreground">
+          <p dir={textDirection(material.title)} className="truncate text-sm font-medium text-foreground">
             {material.title}
           </p>
           <p dir="ltr" className="truncate text-right text-xs">
@@ -432,19 +431,19 @@ function MaterialRow({
       ) : (
         <div className="flex flex-wrap items-center gap-1.5">
           {material.url !== null ? (
-            <a href={material.url} target="_blank" rel="noopener noreferrer" className={linkStyle}>
+            <OutlineLink href={material.url} target="_blank" rel="noopener noreferrer">
               {AR.materials.openLink}
-            </a>
+            </OutlineLink>
           ) : (
             <>
               {canView && (
-                <a href={`/view/${material.id}`} className={linkStyle}>
+                <OutlineLink href={`/view/${material.id}`}>
                   {AR.materials.view}
-                </a>
+                </OutlineLink>
               )}
-              <a href={fileUrl} className={linkStyle}>
+              <OutlineLink href={fileUrl}>
                 {AR.materials.download}
-              </a>
+              </OutlineLink>
               <Button type="button" size="sm" variant="ghost" onClick={() => setMode("replace")}>
                 {AR.materials.replace}
               </Button>

@@ -265,6 +265,20 @@ test.describe.serial("materials, viewer and presenter", () => {
     await page.goto(`/admin/courses/${courseId}`);
     for (const name of ["عرض", "تحميل"]) expect(await border(name)).not.toBe("rgba(0, 0, 0, 0)");
     await page.close();
+    const learner = await student.newPage();
+    await learner.goto(`/s/${sessionId}`);
+    for (const name of ["عرض", "تحميل"]) {
+      const color = await learner.getByRole("link", { name, exact: true }).first()
+        .evaluate((e) => getComputedStyle(e).borderTopColor);
+      expect(color).not.toBe("rgba(0, 0, 0, 0)");
+    }
+    await learner.close();
+    const titles = await admin.newPage();
+    await titles.goto(`/view/${material.pdf}`);
+    await expect(titles.getByRole("heading", { level: 1 })).toHaveAttribute("dir", "ltr");
+    await titles.goto(`/admin/courses/${courseId}`);
+    await expect(titles.getByText("pdf", { exact: true }).first()).toHaveAttribute("dir", "ltr");
+    await titles.close();
   });
 
   test("a PDF deck is sharp and moves with every navigation key", async ({ browser }) => {
