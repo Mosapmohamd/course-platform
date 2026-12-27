@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>هوية Mosap Academy</title>
+<meta name="claude:search" content="Interactive Arabic brand and interface prototype for Mosap Academy, a live course platform. Compare three logos and three colour sets and see them on the sign-in page, the live session control page, the course page and the student pages.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400..800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Colour has one job each: blue = the platform, coral = happening now, green tick = done */
+[data-pal="2"]{--blue:#07565f;--deep:#043c44;--mist:#e0f0f0;--ink:#0b2226;--soft:#48636a;--line:#c9dfe0;--live:#ff7a2f;--live-text:#a8420a;--edge:#a9cfd1}
+[data-pal="3"]{--blue:#17181c;--deep:#33353d;--mist:#f0f0ec;--ink:#17181c;--soft:#5c5e66;--line:#dcdcd5;--live:#ffcf1f;--live-text:#7a5a00;--edge:#c6c6bd}
+html:not([data-pal="2"]):not([data-pal="3"]){--edge:#b9c4f3;color-scheme:light;--blue:#1c39e6;--deep:#1329b0;--mist:#e9edff;--ink:#0f1428;--soft:#535b78;--line:#d9def0;--live:#ff4d3d;--live-text:#c8281a;--done:#0a7d55;--ease:cubic-bezier(.22,.9,.25,1)}
+html{color-scheme:light;background:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,h3,.disp{font-family:Alexandria,"IBM Plex Sans Arabic",sans-serif;line-height:1.3;margin:0;font-weight:700}
+p{margin:0}button,select,input,textarea{font:inherit;color:inherit}input,select,textarea{background:#fff;color:var(--ink);caret-color:var(--blue)}::placeholder{color:var(--soft);opacity:1}
+.in{width:min(1080px,100%);margin-inline:auto;padding-inline:20px}
+.btn{min-height:44px;border:0;border-radius:10px;padding:0 18px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--blue);color:#fff;text-decoration:none;transition:background .2s,transform .12s}
+.btn:hover{background:var(--deep)}.btn:active{transform:scale(.97)}
+.btn.line{background:none;color:var(--blue);box-shadow:inset 0 0 0 1.5px currentColor}.btn.line:hover{background:var(--mist)}
+.btn.white{background:#fff;color:var(--blue)}.btn.white:hover{background:var(--mist)}
+.btn.live{background:var(--live);color:#1a0502}.btn.live:hover{filter:brightness(1.06)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}.band :focus-visible,.stage :focus-visible,.big :focus-visible,.full :focus-visible,.proto :focus-visible{outline-color:#fff}
+[hidden]{display:none!important}
+bdi,.ltr{direction:ltr;unicode-bidi:isolate}
+svg{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.band{background:var(--blue);color:#fff}
+.top{display:flex;align-items:center;gap:20px;min-height:64px}
+.top b{font-family:Alexandria;font-size:18px;font-weight:700}
+.top span{margin-inline-start:auto;font-size:15px;opacity:.92}
+.view{animation:show .35s var(--ease)}@keyframes show{from{opacity:0}}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end;padding-block:28px 44px}
+.hero h1{font-size:clamp(32px,6vw,52px);line-height:1.2}
+.hero p{margin-top:10px;font-size:17px;max-width:46ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.soon{justify-self:end;text-align:start;width:min(400px,100%)}
+.soon p{font-size:15px;margin:0 0 8px}
+.clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;direction:ltr}
+.clock div{background:var(--deep);border-radius:12px;padding:10px 4px 8px;text-align:center;overflow:hidden}
+.clock i{display:block;font:700 clamp(26px,5vw,36px)/1.15 Alexandria;font-variant-numeric:tabular-nums;font-style:normal}
+.clock i.tick{animation:tick .32s var(--ease)}@keyframes tick{from{transform:translateY(-55%);opacity:0}}
+.clock small{font-size:13px;direction:rtl;display:block}
+.now{display:flex;align-items:center;gap:12px;font:700 26px/1.3 Alexandria}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--live);position:relative;flex:none}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--live);animation:ping 1.8s ease-out infinite}@keyframes ping{to{transform:scale(2.8);opacity:0}}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr);gap:26px;padding-block:14px 32px}.soon{justify-self:stretch;width:100%}.top span{font-size:14px}}
+</style>
+<style>
+.brand{display:inline-flex;align-items:center;gap:10px;direction:ltr}.brand svg{width:32px;height:32px}
+.sheetb{padding-block:36px 20px}.sheetb h2{font-size:26px;margin-bottom:6px}.sheetb>p{color:var(--soft);max-width:62ch}
+.stage{background:var(--blue);color:#fff;padding-block:52px;transition:background .35s}
+.stage .in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,5vw,60px);align-items:center}
+.stage svg{width:clamp(96px,20vw,210px);height:auto}.stage h1{font-size:clamp(34px,8vw,84px);line-height:1.08;direction:ltr;text-align:left}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-block:1px solid var(--line);margin-top:20px}
+.opts button{border:0;background:none;cursor:pointer;padding:26px 16px;text-align:center;border-inline-start:1px solid var(--line);position:relative;transition:background .2s}.opts button:first-child{border:0}
+.opts button:hover{background:var(--mist)}.opts [aria-pressed=true]{background:var(--mist)}
+.opts [aria-pressed=true]::after{content:"مختار";position:absolute;top:10px;inset-inline-end:12px;font-size:14px;font-weight:600;color:var(--blue)}
+.opts svg{width:84px;height:84px;color:var(--blue)}.opts b{display:block;font:600 18px/1.5 Alexandria;margin-top:12px}.opts span{color:var(--soft);font-size:15px}
+.sw{display:flex;height:74px;border-radius:12px;overflow:hidden;direction:ltr}.sw i{flex:1}.sw i:first-child{flex:3}
+.sizes{display:flex;flex-wrap:wrap;gap:18px 34px;align-items:center;padding-block:24px 44px}.sizes div{display:flex;align-items:center;gap:12px}.sizes p{color:var(--soft);font-size:15px}
+.tab{display:flex;gap:8px;align-items:center;background:var(--mist);border-radius:10px 10px 0 0;padding:9px 16px;font-size:14px;direction:ltr}.tab svg{width:18px;height:18px;color:var(--blue)}
+.app{width:64px;height:64px;border-radius:15px;background:var(--blue);display:grid;place-items:center;color:#fff}.app svg{width:42px;height:42px}
+.wa{display:flex!important;gap:0!important;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:330px}.wa .app{border-radius:0;width:84px;height:84px;flex:none}.wa p{padding:8px 12px;line-height:1.5}.wa b{color:var(--ink);display:block}
+@media(max-width:640px){.stage .in{grid-template-columns:minmax(0,1fr);justify-items:center}.stage h1{text-align:center}.opts button{padding:18px 6px}.opts svg{width:58px;height:58px}.opts b{font-size:15px}.opts span{display:none}.opts [aria-pressed=true]::after{position:static;display:block}.sw{height:46px}}
+</style>
+<main id="brand" class="view">
+ <div class="stage"><div class="in"><span data-mark></span><h1>Mosap Academy</h1></div></div>
+ <div class="in"><section class="sheetb"><h2>اختار اللوجو</h2><p>دوس على أي واحد، وهيتغير في كل الشاشات.</p><div class="opts" id="logos"></div></section>
+ <section class="sheetb"><h2>اختار الألوان</h2><p>لون أساسي للمنصة، ولون واحد بس للحاجة اللي شغالة دلوقتي.</p><div class="opts" id="pals"></div></section>
+ <section class="sheetb"><h2>هيبان فين</h2><div class="sizes"><div><span class="tab"><span data-mark></span>Mosap Academy</span><p>تاب المتصفح</p></div><div><span class="app" data-mark></span><p>شاشة الموبايل</p></div><div class="wa"><span class="app" data-mark></span><p><b>Mosap Academy</b>انضم لدفعة <bdi>12/2026</bdi></p></div></div></section></div>
+</main>
+
+<style>
+.login{min-height:calc(100vh - 88px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.login .side{background:var(--blue);color:#fff;padding:48px clamp(24px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+.login .side h1{font-size:clamp(28px,4vw,46px);max-width:14ch}.login .side p{font-size:17px;margin-top:12px;max-width:38ch}
+.login form{align-self:center;justify-self:center;width:min(400px,100%);padding:32px 20px;display:grid;gap:16px}.login h2{font-size:26px}
+.login label{font-weight:600;display:grid;gap:6px}.login input{min-height:50px;border:1.5px solid var(--edge);border-radius:10px;padding:0 14px;direction:ltr;text-align:left}.login .btn{min-height:50px}
+.help{background:var(--mist);border-radius:12px;padding:12px 16px;font-size:15px}
+@media(max-width:760px){.login{grid-template-columns:minmax(0,1fr);align-content:start}.login .side{padding:26px 20px 30px;gap:22px}}
+</style>
+<main id="login" class="view" hidden><div class="login"><div class="side"><b class="brand disp" style="font-size:20px" data-brand></b><div><h1>كل سيشن في مكان واحد</h1><p>السلايدز والتمارين والواجب والحضور، من أول السيشن لحد التسليم.</p></div></div>
+<form><h2>تسجيل الدخول</h2><label for="em">الإيميل<input id="em" type="email" placeholder="name@example.com" autocomplete="off"></label><label for="pw">الباسورد<input id="pw" type="password" autocomplete="off"></label><button type="button" class="btn" data-go="student">دخول</button><p class="help"><b>نسيت الباسورد؟</b> ابعت للمدرب على الجروب، وهيبعتلك لينك تغيّره بيه.</p></form></div></main>
+
+<style>
+.ctrl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:30px 44px;padding-block:32px}.ctrl h2{font-size:22px;margin-bottom:12px}
+.act{border-top:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}.act:last-child{border-bottom:1px solid var(--line)}
+.act h3{font-size:18px}.act small{color:var(--soft);font-size:15px}.act.on small{color:var(--live-text);font-weight:600;display:inline-flex;align-items:center;gap:10px;padding-inline-start:4px}.act .dot{width:10px;height:10px}
+.act .got{grid-column:1/-1}.meter{height:12px;border-radius:6px;background:var(--mist);overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--blue);transform-origin:right;transition:transform .6s var(--ease)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{min-height:44px;border:1.5px solid var(--edge);background:#fff;border-radius:22px;padding:0 14px;cursor:pointer;font-size:15px;display:inline-flex;gap:7px;align-items:center}.chips button:hover{background:var(--mist)}.chips .no{border-style:dashed;color:var(--soft)}.chips .y{color:var(--done)}
+.big{background:var(--blue);color:#fff;border-radius:18px;padding:20px;margin-bottom:18px}.big b{font:700 clamp(34px,6vw,46px)/1.2 Alexandria;letter-spacing:.08em;direction:ltr;display:block;text-align:center}.big p{text-align:center;margin-bottom:14px}.big .acts{margin:0;justify-content:center}
+.who{list-style:none;margin:0;padding:0}.who li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0}.who li>span{flex:1}
+.seg{display:flex;border:1.5px solid var(--edge);border-radius:10px;overflow:hidden}.seg button{border:0;background:#fff;min-height:44px;padding:0 10px;font-size:14px;cursor:pointer;border-inline-start:1px solid var(--line)}.seg button:first-child{border:0}.seg [aria-pressed=true]{background:var(--blue);color:#fff;font-weight:600}
+.tot{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:8px}.tot b{font:700 20px Alexandria}
+@media(max-width:860px){.ctrl{grid-template-columns:minmax(0,1fr)}.ctrl aside{order:-1}}
+@media(max-width:420px){.who li{flex-wrap:wrap}.who li>span{flex:1 1 100%}.seg{width:100%}.seg button{flex:1;padding:0 4px}}
+</style>
+<main id="control" class="view" hidden>
+ <header class="band"><div class="in"><div class="top"><b class="brand" data-brand></b><span>مصعب، الأدمن</span></div><div class="hero"><div><h1 style="font-size:clamp(28px,5vw,42px)">OOP بعين الـ AI Engineer</h1><p>إدارة سيشن 2، دفعة <bdi>12/2026</bdi></p><div class="acts"><button class="btn live" data-toast="هنا بيتفتح Google Meet">ادخل الميتينج</button><button class="btn white" data-toast="هنا بتتعرض السلايدز ملء الشاشة">اعرض السلايدز</button></div></div><div class="soon"><div class="now"><i class="dot"></i>السيشن شغالة</div><p style="margin-top:8px;font-size:17px">فاضل ساعة و 40 دقيقة</p></div></div></div></header>
+ <div class="in ctrl"><section><h2>التمارين والواجب</h2><div id="acts"></div><p style="color:var(--soft);font-size:15px;margin-top:12px">الأسماء والأرقام في الصفحة دي للتجربة بس.</p></section>
+ <aside><h2>الحضور</h2><div class="big"><b>380072</b><p>فاضل 07:42</p><div class="acts"><button class="btn white" id="codeBtn2">اعرض الكود</button><button class="btn" style="background:var(--deep)" data-toast="هنا بيبدأ كود جديد">كود جديد</button></div></div><div class="tot" id="tot"></div><ul class="who" id="who"></ul></aside></div>
+</main>
+
+
+<main id="admin" class="view" hidden>
+ <header class="band"><div class="in"><div class="top"><b class="brand" data-brand></b><span>مصعب، الأدمن</span></div>
+  <div class="hero"><div><h1><bdi>Python For AI</bdi></h1><p>دفعة <bdi>12/2026</bdi>. ستة سيشنز، خلصت واحدة، والتانية النهارده.</p>
+   <div class="acts"><button class="btn white" data-toast="اتنسخ لينك الانضمام">انسخ لينك الانضمام</button><button class="btn" style="background:var(--deep)" data-toast="هنا بتعدّل اسم الكورس والدفعة">تعديل بيانات الكورس</button></div></div>
+   <div class="soon" data-next></div></div></div></header>
+
+<style>
+.spine{list-style:none;margin:0 auto;padding-block:0 40px;position:relative}
+.ses{position:relative;padding-inline-start:84px}
+.ses::before{content:"";position:absolute;inset-inline-start:45px;top:0;bottom:0;width:4px;background:var(--line)}
+.ses:last-child::before{bottom:auto;height:46px}
+.ses.done::before,.ses.next::after{background:var(--blue)}
+.ses.done::before{transform-origin:top;animation:grow .7s var(--ease) both}
+.ses.next::after{content:"";position:absolute;inset-inline-start:45px;top:0;width:4px;height:46px;transform-origin:top;animation:grow .5s .55s var(--ease) both}@keyframes grow{from{transform:scaleY(0)}}
+.node{position:absolute;z-index:1;inset-inline-start:25px;top:24px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff;border:4px solid var(--line);color:var(--soft);font:700 17px/1 Alexandria;transition:transform .35s var(--ease),background .25s,color .25s,border-color .25s}
+.done .node{background:var(--blue);border-color:var(--blue);color:#fff}
+.ses.next .node{border-color:var(--live);color:var(--live-text);animation:pop .45s .95s var(--ease) both}@keyframes pop{from{transform:scale(.5)}}
+.ses.open .node{transform:scale(1.18)}
+.ses>h2{font-size:inherit}
+.row{width:100%;min-height:92px;border:0;background:none;cursor:pointer;text-align:start;display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:4px 18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.ses.open .row{border-color:transparent}
+.row strong{font:600 clamp(18px,2.6vw,22px)/1.45 Alexandria;transition:color .2s}
+.row:hover strong,.ses.open strong{color:var(--blue)}
+.row em{font-style:normal;color:var(--soft);display:block;font:400 15px/1.6 "IBM Plex Sans Arabic"}
+.row .tag{font:500 15px "IBM Plex Sans Arabic";color:var(--soft);white-space:nowrap}
+.done .tag{color:var(--done)}.next .tag{color:var(--live-text)}
+.chev{transition:transform .35s var(--ease);color:var(--blue)}.open .chev{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .42s var(--ease),visibility 0s .42s}
+.open .fold{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .42s var(--ease),visibility 0s}
+.fold>div{overflow:hidden}
+.sheet{background:var(--mist);border-radius:18px;padding:22px;margin-block:2px 26px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px 32px}
+.when{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+.when p{font-size:16px}.when p b{display:block;font-weight:600}.when .acts{margin:0;margin-inline-start:auto}
+.sheet h3{font-size:17px;margin-bottom:8px}
+.sheet ul{list-style:none;margin:0;padding:0}
+.sheet li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--edge)}
+.sheet li>span{flex:1;overflow-wrap:anywhere}
+.open .sheet li,.open .when{animation:rise .4s var(--ease) both;animation-delay:calc(var(--i,0)*35ms + 90ms)}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.kind{width:42px;height:32px;border-radius:7px;display:grid;place-items:center;background:#fff;color:var(--blue);font:600 13px/1 Alexandria;direction:ltr;flex:none}
+.sheet select{min-height:44px;border:1.5px solid var(--edge);background:#fff;border-radius:10px;padding:0 10px;font-size:16px}
+.add{margin-top:12px}
+@media(max-width:760px){.ses{padding-inline-start:58px}.ses::before,.ses.next::after{inset-inline-start:20px}.node{inset-inline-start:0}.spine{padding-inline:16px!important}
+ .row{grid-template-columns:minmax(0,1fr) 28px;gap:0 10px}.row .tag{grid-column:1;grid-row:2}.row .chev{grid-column:2;grid-row:1/3}
+ .sheet{grid-template-columns:minmax(0,1fr);padding:16px}.fold{margin-inline-start:-58px;position:relative;z-index:2}.when .acts{margin:0;width:100%}.when .btn{flex:1}.sheet li{gap:10px}.sheet select{width:122px;flex:none;padding:0 6px}}
+</style>
+ <ol class="spine in" id="spine"></ol>
+</main>
+
+<main id="student" class="view" hidden>
+ <header class="band"><div class="in"><div class="top"><b class="brand" data-brand></b><span>أهلًا سارة</span></div>
+  <div class="hero"><div><h1 id="stTitle">OOP بعين الـ AI Engineer</h1><p id="stWhen">سيشن 2، النهارده الأحد من 8 لـ 11 مساءً.</p>
+  <div class="acts"><button class="btn white" data-go="session">افتح السيشن</button><button class="btn" style="background:var(--deep)" data-toast="هنا بيتفتح Google Meet">ادخل الميتينج</button></div></div>
+  <div class="soon" data-next></div></div></div></header>
+<style>
+.path{padding-block:38px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:40px}
+.path h2{font-size:24px;margin-bottom:12px}
+.steps{display:flex;gap:6px;margin-top:14px}.steps i{flex:1;height:12px;border-radius:6px;background:var(--line);overflow:hidden}.steps i.on::before{content:"";display:block;height:100%;background:var(--blue);transform-origin:right;animation:wide .8s .2s var(--ease) both}@keyframes wide{from{transform:scaleX(0)}}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.list li:last-child{border-bottom:1px solid var(--line)}
+.list li>span{flex:1}.list b{display:block;font-weight:600}.list small{font-size:15px;color:var(--soft)}
+@media(max-width:760px){.path{grid-template-columns:minmax(0,1fr);gap:30px;padding-block:28px}}
+</style>
+ <div class="in path"><section><h2>مشوارك في الكورس</h2><p>حضرت سيشن واحدة من ستة.</p><div class="steps" role="img" aria-label="سيشن واحدة من ستة"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></section>
+ <section><h2>سيشنز الكورس</h2><ul class="list" id="stList"></ul></section></div>
+</main>
+
+<main id="session" class="view" hidden>
+ <header class="band"><div class="in"><div class="top"><b class="brand" data-brand></b><span>أهلًا سارة</span></div>
+  <div class="hero"><div><h1 style="font-size:clamp(28px,5vw,42px)">OOP بعين الـ AI Engineer</h1><p>سيشن 2 من <bdi>Python For AI</bdi></p>
+  <div class="acts"><button class="btn white" id="meet" data-toast="هنا بيتفتح Google Meet">ادخل الميتينج</button></div></div>
+  <div class="soon" data-next></div></div></div></header>
+<style>
+.desk{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px 44px;padding-block:32px}
+.desk h2{font-size:22px;margin-bottom:12px}
+.code{display:flex;gap:10px;flex-wrap:wrap}.code input{flex:1 1 170px;min-height:56px;border:2px solid var(--line);border-radius:12px;text-align:center;font:700 26px/1 Alexandria;letter-spacing:.18em;direction:ltr;transition:border-color .2s}
+.code input:focus{border-color:var(--blue);outline:0}.code .btn{min-height:56px}
+.bad{color:#b3190c;margin-top:8px}.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(7px)}50%{transform:translateX(-6px)}75%{transform:translateX(3px)}}
+.ok{display:flex;align-items:center;gap:14px;font:600 19px/1.4 Alexandria;color:var(--done)}
+.ok circle{fill:var(--done);animation:pop .4s var(--ease) both;transform-origin:center}.ok path{stroke-dasharray:30;animation:draw .4s .25s ease-out both}@keyframes draw{from{stroke-dashoffset:30}}
+.arrive{display:grid;grid-template-rows:1fr;animation:arrive .55s var(--ease)}@keyframes arrive{from{grid-template-rows:0fr;opacity:0}}
+.arrive>div{overflow:hidden}
+.task{border:2px solid var(--blue);border-radius:18px;padding:22px;position:relative}
+.task .fresh{display:inline-flex;align-items:center;gap:10px;color:var(--live-text);font-weight:600;margin-bottom:6px;padding-inline-start:6px}
+.task h3{font-size:21px}.task>p{margin:6px 0 14px}
+.task textarea{width:100%;min-height:130px;border:1.5px solid var(--edge);border-radius:12px;padding:12px;direction:ltr;text-align:left;font:15px/1.6 ui-monospace,Consolas,monospace;resize:vertical}
+.task .acts{margin-top:12px}.wait{border:2px dashed var(--edge);border-radius:18px;padding:30px 22px;color:var(--soft)}
+@media(max-width:760px){.desk{grid-template-columns:minmax(0,1fr);padding-block:24px}.task{padding:16px}.acts .btn{flex:1}}
+</style>
+ <div class="in desk"><section><h2>التمارين</h2><div id="ex"></div></section>
+  <aside><section style="margin-bottom:32px"><h2>الحضور</h2><div id="att"></div></section><section><h2>المواد</h2><ul class="list" id="mats"></ul></section></aside></div>
+</main>
+
+<style>
+.full{position:fixed;inset:0;z-index:30;background:var(--blue);color:#fff;display:grid;place-content:center;justify-items:center;gap:26px;animation:show .3s;padding:20px}
+.digits{display:flex;gap:clamp(6px,1.4vw,18px);direction:ltr}.digits i{font:800 clamp(44px,14vw,190px)/1.1 Alexandria;font-style:normal;animation:drop .5s var(--ease) both;animation-delay:calc(var(--i)*60ms)}@keyframes drop{from{transform:translateY(-40%);opacity:0}}
+.bar{width:min(70vw,620px);height:12px;border-radius:6px;background:var(--deep);overflow:hidden}.bar i{display:block;height:100%;background:#fff;transform-origin:right;animation:drain 600s linear forwards}@keyframes drain{to{transform:scaleX(0)}}
+.full .btn{position:absolute;top:20px;inset-inline-start:20px}
+.toast{position:fixed;z-index:40;inset-inline:0;margin-inline:auto;width:fit-content;max-width:calc(100% - 32px);bottom:96px;background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;animation:up .3s var(--ease)}@keyframes up{from{transform:translateY(24px);opacity:0}}
+.proto{position:fixed;z-index:20;inset-inline:0;bottom:0;background:var(--ink);color:#fff;border-top:1px solid #333b5c}
+.proto .in{display:flex;gap:8px;align-items:center;overflow-x:auto;padding-block:12px;scrollbar-width:none}
+.proto button{flex:none;min-height:44px;border:0;border-radius:10px;background:none;color:#fff;padding:0 14px;cursor:pointer;font-size:15px}
+.proto button:hover{background:#2a3252}.proto button[aria-current=true]{background:#fff;color:var(--ink);font-weight:600}
+.proto hr{height:26px;width:1px;border:0;background:#4a5378;margin:0 6px;flex:none}.proto span{flex:none;font-size:14px}
+</style>
+<div class="full" id="full" hidden><button class="btn white" id="shut">إغلاق</button><div class="digits" id="digits" role="img" aria-label="كود الحضور 380072"></div><p class="disp" style="font-size:clamp(22px,4vw,38px);direction:ltr" id="left">10:00</p><div class="bar"><i></i></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<nav class="proto" aria-label="تحكم في النموذج"><div class="in"><button data-go="brand">اللوجو والألوان</button><button data-go="login">الدخول</button><button data-go="control">إدارة السيشن</button><button data-go="admin">إدارة الكورس</button><button data-go="student">صفحة الطالب</button><button data-go="session">سيشن الطالب</button><button id="codeBtn">شاشة كود الحضور</button><hr><span>جرّب:</span><button id="liveBtn">ابدأ السيشن</button><button id="exBtn">افتح تمرين للطلاب</button></div></nav>
+
+<script>
+{
+const LOGO=[
+ {n:'خط السيشنز',d:'حرف M مرسوم بخط الكورس نفسه، وآخره السيشن الشغالة',v:'<path d="M9 39V11l15 18 15-18v16" fill="none" stroke="currentColor" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/><circle cx="39" cy="38.500" r="5.500" fill="var(--live)"/>'},
+ {n:'الكتاب المفتوح',d:'مربع واحد فيه M وكتاب مفتوح',v:'<path d="M5 8l19 17L43 8v32H30V29l-6 5-6-5v11H5z" fill="currentColor"/><path d="M13 7h22L24 17z" fill="var(--live)"/>'},
+ {n:'ميم مصعب',d:'حرف الميم، والنقطة جواه هي اللحظة الشغالة',v:'<path d="M18 21a11 11 0 1 1 11 11H16a7 7 0 0 0-7 7v3" fill="none" stroke="currentColor" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="21" r="4.200" fill="var(--live)"/>'}];
+const PAL=[{n:'أزرق ومرجاني',d:'اللي على المنصة دلوقتي',c:['#1c39e6','#e9edff','#ff4d3d']},{n:'بترولي وبرتقالي',d:'أهدى للعين في السيشن الطويلة',c:['#07565f','#e0f0f0','#ff7a2f']},{n:'أسود وأصفر',d:'أقوى تباين وأبسط شكل',c:['#17181c','#f0f0ec','#ffcf1f']}];
+let logo=2,pal=1;const mark=i=>`<svg viewBox="0 0 48 48" aria-hidden="true">${LOGO[i].v}</svg>`;
+function brand(){document.documentElement.dataset.pal=pal+1;document.querySelectorAll('[data-mark]').forEach(x=>x.innerHTML=mark(logo));document.querySelectorAll('[data-brand]').forEach(x=>x.innerHTML=mark(logo)+'Mosap Academy');
+ document.querySelector('#logos').innerHTML=LOGO.map((l,i)=>`<button data-logo="${i}" aria-pressed="${i==logo}">${mark(i)}<b>${l.n}</b><span>${l.d}</span></button>`).join('');
+ document.querySelector('#pals').innerHTML=PAL.map((p,i)=>`<button data-palette="${i}" aria-pressed="${i==pal}"><div class="sw">${p.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div><b>${p.n}</b><span>${p.d}</span></button>`).join('')}
+brand();
+const N=['سارة محمود','عمر خالد','مريم حسن','يوسف علي','نور إبراهيم'],ST=['حاضر','متأخر','غايب','بعذر'];const at=[0,0,1,0,-1];
+const A2=[{t:'Live coding: بناء TextDataset',on:false,g:[1,1,1,1,1],done:true},{t:'تمرين: Sample و CSVTextDataset',on:true,g:[1,1,1,0,0]},{t:'الواجب: SplittableDataset',on:false,g:[0,0,0,0,0]}];
+function control(){document.querySelector('#who').innerHTML=N.map((n,i)=>`<li><span>${n}</span><div class="seg" role="group" aria-label="حضور ${n}">${ST.map((x,j)=>`<button data-at="${i},${j}" aria-pressed="${at[i]==j}">${x}</button>`).join('')}</div></li>`).join('');
+ document.querySelector('#tot').innerHTML=[...ST.slice(0,3).map((x,j)=>[x,at.filter(v=>v==j).length]),['لسه',at.filter(v=>v<0).length]].map(([l,c])=>`<span><b>${c}</b> ${l}</span>`).join('');
+ document.querySelector('#acts').innerHTML=A2.map((a,i)=>{const c=a.g.filter(Boolean).length;return `<div class="act ${a.on?'on':''}"><div><h3>${a.t}</h3><small>${a.on?'<i class="dot"></i>مفتوح للطلاب':a.done?'مقفول، سلّموا كلهم':'لسه ماتفتحش'}</small></div><button class="btn ${a.on?'line':''}" data-act="${i}">${a.on?'اقفل':a.done?'افتح تاني':'افتح للطلاب'}</button>${a.on||a.done?`<div class="got">سلّم ${c} من ${N.length}<div class="meter"><i style="transform:scaleX(${c/N.length})"></i></div>${a.on?`<div class="chips">${N.map((n,j)=>`<button class="${a.g[j]?'':'no'}" data-toast="${a.g[j]?'هنا بتتفتح إجابة '+n:n+' لسه ماسلّمش'}">${a.g[j]?'<svg class="y" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>':''}${n}</button>`).join('')}</div>`:''}</div>`:''}</div>`}).join('')}
+control();
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.logo){logo=+d.logo;brand();document.querySelector(`[data-logo="${logo}"]`).focus()}else if(d.palette){pal=+d.palette;brand();document.querySelector(`[data-palette="${pal}"]`).focus()}else if(d.at){const[i,j]=d.at.split(',').map(Number);at[i]=at[i]==j?-1:j;control();document.querySelector(`[data-at="${d.at}"]`).focus()}else if(d.act){const a=A2[d.act];a.on=!a.on;if(!a.on)a.done=a.g.every(Boolean);control();document.querySelector(`[data-act="${d.act}"]`).focus()}else if(b.id=='codeBtn2')document.querySelector('#codeBtn').click()});
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const chev='<svg class="chev" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const ALL='للطلاب',AFTER='بعد السيشن',ME='ليا أنا بس';
+const teach=n=>[['MD',`دليل المدرب لسيشن ${n}`,ME],['MD',`تمارين سيشن ${n} بالحلول`,ME],['MD',`تقييم سيشن ${n}`,ME]];
+const S=[
+ {t:'Pythonic Python للـ AI',st:'done',tag:'خلصت',d:'الأربع 23 ديسمبر',h:'من 8 لـ 11 مساءً',f:[['HTML','سلايدز سيشن 1',ALL],['PY','Notebook سيشن 1',ALL],...teach(1)],a:[]},
+ {t:'OOP بعين الـ AI Engineer',st:'next',tag:'النهارده الساعة 8 مساءً',d:'الأحد 27 ديسمبر',h:'من 8 لـ 11 مساءً',f:[['HTML','سلايدز سيشن 2',ALL],['PY','Notebook سيشن 2',ALL],['CSV','reviews.csv',ALL],['PY','حلول سيشن 2',AFTER],...teach(2)],a:['Live coding: بناء TextDataset','تمرين: Sample و CSVTextDataset','الواجب: SplittableDataset']},
+ ...['Generators و Decorators و Context Managers','NumPy: التفكير بالـ Arrays','Pandas: تنظيف وتحليل الداتا','Visualization و EDA والمشروع النهائي'].map((t,i)=>({t,st:'',tag:'من غير ميعاد',f:[['HTML',`سلايدز سيشن ${i+3}`,ME],['PY',`Notebook سيشن ${i+3}`,ME],...teach(i+3)],a:[]}))];
+const num=(n,one,two,few)=>n==0?`مفيش ${few}`:n==1?one:n==2?two:`${n} ${few}`;
+$('#spine').innerHTML=S.map((s,i)=>`<li class="ses ${s.st}" id="s${i+1}"><span class="node" aria-hidden="true">${s.st=='done'?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':i+1}</span>
+<h2><button class="row" aria-expanded="false" aria-controls="f${i+1}"><strong>${s.t}<em>${num(s.f.length,'ملف واحد','ملفين','ملفات')}، ${num(s.a.length,'تمرين واحد','تمرينين','تمارين')}</em></strong><span class="tag">${s.tag}</span>${chev}</button></h2>
+<div class="fold" id="f${i+1}"><div><div class="sheet"><div class="when">${s.d?`<p><b>${s.d}</b>${s.h}</p>`:'<p><b>لسه مالهاش ميعاد</b>الطلاب مش هيشوفوا ملفاتها قبل ما تحدده.</p>'}<div class="acts">${s.d?`<button class="btn" data-toast="هنا بتفتح صفحة إدارة السيشن">افتح صفحة السيشن</button><button class="btn line" data-toast="هنا بتعدّل الميعاد">عدّل الميعاد</button>`:'<button class="btn" data-toast="هنا بتحدد اليوم والساعة">حدد الميعاد</button>'}</div></div>
+<section><h3>الملفات</h3><ul>${s.f.map((f,j)=>`<li style="--i:${j+1}"><b class="kind">${f[0]}</b><span>${f[1]}</span><select aria-label="مين يشوف ${f[1]}" id="v${i}${j}">${[ALL,AFTER,ME].map(v=>`<option${v==f[2]?' selected':''}>${v}</option>`).join('')}</select></li>`).join('')}</ul><button class="btn line add" data-toast="هنا بترفع ملف جديد">ارفع ملف</button></section>
+<section><h3>التمارين والواجب</h3>${s.a.length?`<ul>${s.a.map((a,j)=>`<li style="--i:${j+3}"><span>${a}</span><button class="btn line" data-toast="هنا بتعدّل التمرين">تعديل</button></li>`).join('')}</ul>`:'<p>ضيف أول تمرين عشان تفتحه للطلاب وقت السيشن.</p>'}<button class="btn line add" data-toast="هنا بتضيف تمرين">ضيف تمرين</button></section></div></div></div></li>`).join('');
+const open=(li,on)=>{li.classList.toggle('open',on);li.querySelector('.row').setAttribute('aria-expanded',on)};
+$('#spine').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const li=r.closest('.ses'),was=li.classList.contains('open');$$('.ses.open').forEach(x=>open(x,false));open(li,!was)});
+$('#spine').addEventListener('change',e=>{if(e.target.matches('select'))toast('اتحفظ: '+e.target.value)});
+setTimeout(()=>open($('#s2'),true),1300);
+
+$('#stList').innerHTML=S.map((s,i)=>`<li><span><b>${s.t}</b><small>${s.d?`${s.d}، ${s.h}`:'الميعاد لسه ماتحددش'}</small></span>${s.st?`<button class="btn line" ${s.st=='next'?'data-go="session"':'data-toast="هنا بتفتح مواد سيشن 1"'}>${s.st=='done'?'راجعها':'افتحها'}</button>`:''}</li>`).join('');
+$('#mats').innerHTML=S[1].f.filter(f=>f[2]==ALL).map(f=>`<li><b class="kind" style="background:var(--mist);display:grid">${f[0]}</b><span>${f[1]}</span><button class="btn line" data-toast="هنا بيتفتح الملف">${f[0]=='HTML'?'افتح':'نزّل'}</button></li>`).join('');
+
+let live=false,exOpen=false,sent=false,here=false,tt;
+function toast(t){const b=$('#toast');b.textContent=t;b.hidden=true;void b.offsetWidth;b.hidden=false;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,2200)}
+const start=new Date('2026-12-27T20:00:00+02:00');
+function parts(){const s=Math.max(0,Math.floor((start-Date.now())/1000));return[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0'))}
+function drawNext(){$$('[data-next]').forEach(n=>n.innerHTML=live?'<div class="now"><i class="dot"></i>السيشن شغالة دلوقتي</div><p style="margin-top:8px;font-size:17px">بتخلص الساعة 11 مساءً.</p>':`<p>فاضل على سيشن 2</p><div class="clock" role="timer">${['يوم','ساعة','دقيقة','ثانية'].map((l,i)=>`<div><i>${parts()[i]}</i><small>${l}</small></div>`).join('')}</div>`);
+ $('#meet').classList.toggle('live',live);$('#meet').classList.toggle('white',!live);$('#s2 .tag').textContent=live?'شغالة دلوقتي':S[1].tag;$('#liveBtn').textContent=live?'رجّع قبل السيشن':'ابدأ السيشن';$('#stWhen').textContent=live?'سيشن 2 شغالة دلوقتي.':'سيشن 2، النهارده الأحد من 8 لـ 11 مساءً.'}
+setInterval(()=>{if(live)return;const p=parts();$$('.clock').forEach(c=>c.querySelectorAll('i').forEach((x,i)=>{if(x.textContent!==p[i]){x.textContent=p[i];x.classList.remove('tick');void x.offsetWidth;x.classList.add('tick')}}))},1000);
+const tickSvg='<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22"/><path d="m13 23 6.5 6.5L32 16.500" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function drawAtt(){$('#att').innerHTML=here?`<p class="ok" role="status">${tickSvg}اتسجل حضورك</p>`:'<form class="code" id="cf" novalidate><input id="attcode" inputmode="numeric" maxlength="6" aria-label="كود الحضور" placeholder="000000"><button class="btn">سجّل حضوري</button></form><p class="bad" id="bad" role="alert" hidden></p><p style="color:var(--soft);font-size:15px;margin-top:8px">جرّب هنا أي 6 أرقام.</p>'}
+function drawEx(){$('#ex').innerHTML=!exOpen?'<div class="wait">أول ما المدرب يفتح تمرين هيظهر هنا لوحده، من غير ما تعمل تحديث.</div>':`<div class="arrive"><div><div class="task">${sent?`<p class="ok" role="status">${tickSvg}إجابتك اتسلمت</p><p style="margin-top:12px">تقدر تعدّلها وتسلّم تاني لحد ما التمرين يتقفل.</p><button class="btn line" id="again">عدّل الإجابة</button>`:`<span class="fresh"><i class="dot"></i>التمرين مفتوح دلوقتي</span><h3>تمرين: Sample و CSVTextDataset</h3><p>اعمل <bdi>Sample</bdi> كـ <bdi>dataclass</bdi>، وبعدها <bdi>CSVTextDataset</bdi> تقرا <bdi>reviews.csv</bdi>.</p><textarea id="answer" aria-label="إجابتك" spellcheck="false">@dataclass(frozen=True)
+class Sample:
+    text: str
+    label: int</textarea><div class="acts"><button class="btn" id="send">سلّم الإجابة</button><button class="btn line" data-toast="هنا بتختار صورة أو ملف">ضيف ملف</button></div>`}</div></div></div>`;$('#exBtn').textContent=exOpen?'اقفل التمرين':'افتح تمرين للطلاب'}
+function go(v){const V=['brand','login','control','admin','student','session'];if(!V.includes(v))v='brand';V.forEach(x=>$('#'+x).hidden=x!==v);$$('.proto [data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v));scrollTo(0,0)}
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+const full=on=>{$('#full').hidden=!on;if(on){$('#digits').innerHTML=[...'380072'].map((d,i)=>`<i style="--i:${i}">${d}</i>`).join('');t0=Date.now();$('#shut').focus()}};let t0=0;
+setInterval(()=>{if($('#full').hidden)return;const s=Math.max(0,600-Math.floor((Date.now()-t0)/1000));$('#left').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){location.hash=b.dataset.go;go(b.dataset.go)}else if(b.dataset.toast)toast(b.dataset.toast);
+ else if(b.id=='liveBtn'){live=!live;drawNext()}else if(b.id=='exBtn'){exOpen=!exOpen;sent=false;drawEx();if($('#session').hidden){location.hash='session';go('session')}}
+ else if(b.id=='codeBtn')full(true);else if(b.id=='shut')full(false);else if(b.id=='send'){sent=true;drawEx()}else if(b.id=='again'){sent=false;drawEx()}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=$('#attcode'),v=f.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();if(/^\d{6}$/.test(v)){here=true;drawAtt()}else{$('#bad').hidden=false;$('#bad').textContent='الكود لازم يبقى 6 أرقام.';f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');f.focus()}});
+addEventListener('keydown',e=>{if(e.key=='Escape')full(false)});
+drawNext();drawAtt();drawEx();go(location.hash.slice(1));
+}
+</script></body></html>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -16,6 +17,8 @@ import {
   type CohortSessionItem,
   type CohortStudentItem,
 } from "./cohort-manager";
+
+export const metadata: Metadata = { title: AR.titles.cohort };
 
 export const instant = false;
 

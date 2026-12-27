@@ -210,7 +210,7 @@ function TextFile({ file }: { file: SubmittedFile }) {
 
 function Partial() {
   return (
-    <p data-testid="view-partial" role="status" className="rounded-[10px] bg-amber-100 p-2 text-sm text-amber-900">
+    <p data-testid="view-partial" role="status" className="rounded-[10px] bg-warning-surface p-2 text-sm text-warning">
       {AR.preview.partial}
     </p>
   );

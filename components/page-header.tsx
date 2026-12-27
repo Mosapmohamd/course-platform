@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { Brand } from "@/components/logo";
 import { SignOutButton } from "@/components/sign-out-button";
 import { textDirection } from "@/lib/direction";
-import { AR } from "@/lib/strings.ar";
 import { cn } from "@/lib/utils";
 
 type HeroProps = {
@@ -15,7 +15,7 @@ type HeroProps = {
 /** The band's lower part: the page's title, its main actions and `aside`, a countdown or a live mark. */
 export function Hero({ eyebrow, title, subtitle, aside, children }: HeroProps) {
   return (
-    <div className="on-blue w-full bg-primary text-white">
+    <div className="on-blue w-full bg-primary text-primary-foreground">
       <div
         className={cn("mx-auto grid w-full max-w-5xl items-end gap-6 px-5 pt-4 pb-8", aside && "md:grid-cols-[1.3fr_1fr]")}
       >
@@ -46,11 +46,9 @@ export function PageHeader({
 }: HeroProps & { userName?: string; home?: { href: string; label: string } }) {
   return (
     <header>
-      <div className="on-blue w-full bg-primary text-white">
-        <div className="mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 px-5 sm:gap-x-4">
-          <span dir="ltr" className="font-heading text-[0.95rem] font-bold sm:text-base">
-            {AR.app.brand}
-          </span>
+      <div className="on-blue w-full bg-primary text-primary-foreground">
+        <div className="mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 px-4 sm:gap-x-4 sm:px-5">
+          <Brand className="gap-1 text-[0.85rem] sm:gap-1.5 sm:text-base" />
           {home && (
             <Link href={home.href} className="inline-flex min-h-11 items-center text-sm hover:underline">
               {home.label}

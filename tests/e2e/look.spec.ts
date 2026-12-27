@@ -29,7 +29,7 @@ const cairoInput = (offset: number) =>
   })
     .format(new Date(Date.now() + offset))
     .replace(" ", "T");
-const BLUE = "rgb(28, 57, 230)";
+const PETROL = "rgb(7, 86, 95)";
 const WHITE = "rgb(255, 255, 255)";
 
 async function apiAs(email: string): Promise<SupabaseClient> {
@@ -508,7 +508,12 @@ test.describe.serial("the new look and the session list", () => {
       await expect(more).toHaveAttribute("aria-expanded", "false");
       const title = item.getByText("ملف أول بعنوان طويل", { exact: true });
       expect(Math.abs((await middle(select)) - (await middle(more)))).toBeLessThan(4);
-      expect(Math.abs((await middle(title)) - (await middle(more)))).toBeLessThan(8);
+      // On a phone the title has a line to itself, above the select and the button.
+      if (width === 360) {
+        const [name, chosen] = [(await title.boundingBox())!, (await select.boundingBox())!];
+        expect(chosen.y).toBeGreaterThanOrEqual(name.y + name.height);
+        expect(name.width).toBeGreaterThan(200);
+      } else expect(Math.abs((await middle(title)) - (await middle(more)))).toBeLessThan(8);
       for (const name of ["تحميل"]) await expect(item.getByRole("link", { name })).toBeHidden();
       await expect(item.getByRole("button", { name: "مسح" })).toBeHidden();
 
@@ -579,7 +584,7 @@ test.describe.serial("the new look and the session list", () => {
       return `${css.outlineStyle} ${css.outlineColor} ${css.outlineOffset}`;
     });
 
-  test("the focus outline is blue on light surfaces and white on the blue band", async ({ browser }) => {
+  test("the focus outline is petrol on light surfaces and white on the petrol band", async ({ browser }) => {
     const context = await browser.newContext();
     const visitor = await context.newPage();
     await visitor.goto("/login");
@@ -588,7 +593,7 @@ test.describe.serial("the new look and the session list", () => {
       // The form streams in: focusing it while still hidden does nothing.
       await expect(item).toBeVisible();
       await item.focus();
-      await expect.poll(() => outline(item)).toBe(`solid ${BLUE} 2px`);
+      await expect.poll(() => outline(item)).toBe(`solid ${PETROL} 2px`);
     }
     await context.close();
 
@@ -602,7 +607,7 @@ test.describe.serial("the new look and the session list", () => {
     const code = page.getByTestId("attendance-section").getByRole("textbox");
     await expect(code).toBeVisible();
     await code.focus();
-    await expect.poll(() => outline(code)).toBe(`solid ${BLUE} 2px`);
+    await expect.poll(() => outline(code)).toBe(`solid ${PETROL} 2px`);
     await page.close();
   });
 

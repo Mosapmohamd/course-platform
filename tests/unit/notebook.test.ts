@@ -114,3 +114,24 @@ describe("readNotebook", () => {
     expect(read.partial).toBe(true);
   });
 });
+
+describe("readNotebook: lines that hold only a div tag", () => {
+  const source = (text: string) => {
+    const read = readNotebook(v4([{ cell_type: "markdown", source: text }]));
+    return read!.cells[0].source;
+  };
+
+  it("drops opening and closing div lines, so they do not show as text", () => {
+    expect(source('<div dir="rtl">\n\n# عنوان\n  </div>  \n<DIV>\nنص\n</Div>')).toBe("\n# عنوان\nنص");
+  });
+
+  it("keeps a div that shares its line with text, other tags, and fenced code", () => {
+    const kept = 'a <div> b\n<div>x</div>\n<span>\n```html\n<div class="a">\n</div>\n```\n~~~\n</div>\n~~~';
+    expect(source(kept)).toBe(kept);
+  });
+
+  it("leaves a code cell as it is", () => {
+    const read = readNotebook(v4([code([], "<div>\n</div>")]));
+    expect(read!.cells[0].source).toBe("<div>\n</div>");
+  });
+});

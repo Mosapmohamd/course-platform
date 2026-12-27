@@ -175,7 +175,7 @@ test.describe("submitted files open inside the page", () => {
   async function adminPage(...titles: string[]) {
     const page = await admin.newPage();
     await page.goto(`/admin/sessions/${sessionId}`);
-    for (const title of titles) await studentRow(page, title).locator("summary").click();
+    for (const title of titles) await studentRow(page, title).getByTestId("student-chip").click();
     return page;
   }
 
@@ -248,7 +248,7 @@ test.describe("submitted files open inside the page", () => {
     await page.waitForLoadState("networkidle");
     expect(seen.requests.filter((url) => url.includes("/files/submission/"))).toEqual([]);
 
-    await studentRow(page, "وسائط").locator("summary").click();
+    await studentRow(page, "وسائط").getByTestId("student-chip").click();
     const thumbnail = open(page, "صورة.png").locator("img");
     await expect.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
     expect((await thumbnail.boundingBox())!.height).toBeLessThanOrEqual(128);
@@ -373,7 +373,7 @@ test.describe("submitted files open inside the page", () => {
     await changeTheSession(page);
     const after = await box.evaluate((e) => [e.querySelector("[data-scrollbox]")!.scrollLeft, e.querySelector("[data-scrollbox]")!.scrollTop]);
     expect(after).toEqual(before);
-    await expect(studentRow(page, "وسائط").locator("details")).toHaveAttribute("open", "");
+    await expect(studentRow(page, "وسائط").getByTestId("student-chip")).toHaveAttribute("aria-expanded", "true");
     await page.close();
   });
 

@@ -189,7 +189,7 @@ export function AnswerForm({
           <span
             aria-hidden="true"
             className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-full bg-done text-white",
+              "flex size-9 shrink-0 items-center justify-center rounded-full bg-done text-primary-foreground",
               sent && "animate-[pop_0.35s_var(--ease)]"
             )}
           >
@@ -199,7 +199,7 @@ export function AnswerForm({
             {AR.activities.arrived}: {formatCairo(saved.submittedAt)}
           </span>
           {saved.isLate && (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm text-amber-900">
+            <span className="rounded-full bg-warning-surface px-2 py-0.5 text-sm text-warning">
               {AR.activities.late}
             </span>
           )}
@@ -208,7 +208,7 @@ export function AnswerForm({
       {graded && <p className="text-sm text-muted-foreground">{AR.activities.gradedNotice}</p>}
       {closed && <p className="text-sm text-muted-foreground">{AR.activities.closedNotice}</p>}
       {pastDue && !closed && !graded && (
-        <p className="text-sm text-amber-800">
+        <p className="text-sm text-warning">
           {saved ? AR.activities.pastDueLocked : AR.activities.pastDueFirst}
         </p>
       )}
@@ -224,7 +224,7 @@ export function AnswerForm({
           {saved && <SubmittedFiles files={saved.files} studentName={studentName} />}
           {unsent && text.trim() && (
             <div className="space-y-1 rounded-[10px] border border-dashed border-input p-2">
-              <p className="text-sm text-amber-800">{AR.activities.notSent}</p>
+              <p className="text-sm text-warning">{AR.activities.notSent}</p>
               <LinkedText text={text} />
             </div>
           )}
@@ -246,7 +246,7 @@ export function AnswerForm({
                 }}
                 className="w-full min-w-0 rounded-[10px] border-2 border-input bg-background p-3"
               />
-              {unsent && <p className="text-sm text-amber-800">{AR.activities.notSent}</p>}
+              {unsent && <p className="text-sm text-warning">{AR.activities.notSent}</p>}
             </div>
           )}
           {acceptsFiles && (

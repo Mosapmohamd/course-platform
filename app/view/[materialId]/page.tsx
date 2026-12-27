@@ -1,8 +1,12 @@
+import { AR } from "@/lib/strings.ar";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { isUuid, viewerKind } from "@/lib/files";
 import { createClient } from "@/lib/supabase/server";
 import { DeckViewer } from "./deck-viewer";
+
+export const metadata: Metadata = { title: AR.titles.view };
 
 export const instant = false;
 

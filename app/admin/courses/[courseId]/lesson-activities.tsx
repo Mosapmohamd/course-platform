@@ -94,7 +94,7 @@ function ActivityForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="min-w-0 space-y-3 rounded-xl border bg-white p-3">
+    <form onSubmit={submit} noValidate className="min-w-0 space-y-3 rounded-xl border bg-background p-3">
       <ErrorAlert error={error} />
       <div className="flex flex-wrap items-center gap-2">
         <Label htmlFor={`${id}-kind`}>{AR.activities.kindLabel}</Label>

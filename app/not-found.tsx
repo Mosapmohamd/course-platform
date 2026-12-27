@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { AR } from "@/lib/strings.ar";
+
+export const metadata: Metadata = { title: AR.titles.notFound };
 
 export default function NotFound() {
   return (

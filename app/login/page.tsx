@@ -1,7 +1,10 @@
-import { PageHeader } from "@/components/page-header";
+import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth-shell";
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 import { AR } from "@/lib/strings.ar";
+
+export const metadata: Metadata = { title: AR.titles.login };
 
 async function LoginContent({
   searchParams,
@@ -21,17 +24,17 @@ export default function LoginPage({
   searchParams: Promise<{ next?: string | string[]; reset?: string | string[] }>;
 }) {
   return (
-    <>
-      <PageHeader />
-      <main className="flex flex-1 items-center justify-center px-4 py-8">
-        <Suspense
-          fallback={
-            <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
-          }
-        >
-          <LoginContent searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </>
+    <AuthShell>
+      <Suspense
+        fallback={
+          <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
+        }
+      >
+        <LoginContent searchParams={searchParams} />
+      </Suspense>
+      <p data-testid="forgot-password" className="rounded-xl bg-muted px-4 py-3 text-[0.95rem]">
+        <b>{AR.app.forgotPassword}</b> {AR.app.forgotPasswordHow}
+      </p>
+    </AuthShell>
   );
 }

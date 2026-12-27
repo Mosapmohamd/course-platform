@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CodeForm } from "@/components/attendance/code-form";
 import { AnswerForm, type SavedAnswer } from "@/components/answer-form";
@@ -19,6 +20,8 @@ import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 import { formatCairo, formatCairoClock } from "@/lib/time";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: AR.titles.session };
 
 export const instant = false;
 

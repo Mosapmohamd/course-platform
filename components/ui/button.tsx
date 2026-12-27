@@ -14,8 +14,8 @@ const buttonVariants = cva(
         destructive: "border-destructive/30 bg-background text-destructive hover:bg-destructive/10",
         link: "text-primary underline-offset-4 hover:underline",
         // On the blue band.
-        white: "bg-white text-primary hover:bg-muted",
-        deep: "bg-primary-hover text-white hover:bg-primary-hover/80",
+        white: "bg-background text-primary hover:bg-muted",
+        deep: "bg-primary-hover text-primary-foreground hover:bg-primary-hover/80",
         live: "bg-live text-live-foreground hover:bg-live/90",
       },
       size: {
