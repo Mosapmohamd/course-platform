@@ -403,7 +403,7 @@ test.describe("choosing files and text direction", () => {
     const card = page.getByTestId("session-activity").filter({ hasText: world.names.first });
     await expect(card.getByText(world.names.first, { exact: true })).toHaveAttribute("dir", "rtl");
     const row = card.getByTestId("submission-row").filter({ hasText: "It works fine." });
-    await row.locator("summary").click();
+    await row.getByTestId("student-chip").click();
     const line = (text: string) => row.getByTestId("answer-line").filter({ hasText: text });
     await expect(line("الرابط")).toHaveAttribute("dir", "rtl");
     await expect(line("It works fine.")).toHaveAttribute("dir", "ltr");

@@ -245,7 +245,7 @@ test.describe.serial("exercises, tasks and answers", () => {
     await adminCard(page, "تمرين الجمع").getByRole("button", { name: "فتح" }).click();
     await expect(adminCard(page, "تمرين الجمع").getByRole("button", { name: "قفل" })).toBeVisible();
     await expect(adminCard(page, "تمرين الجمع").getByTestId("submission-row")).toHaveCount(3);
-    await expect(adminCard(page, "تمرين الجمع").getByTestId("counts")).toContainText("ما سلّمش: 3");
+    await expect(adminCard(page, "تمرين الجمع").getByTestId("counts")).toContainText("سلّم 0 من 3");
 
     const { data } = await api.from("session_activities").select("id, due_at").eq("session_id", sessionId);
     expect(data).toHaveLength(1);
@@ -350,14 +350,13 @@ test.describe.serial("exercises, tasks and answers", () => {
 
     const page = await openAdminSession(admin);
     const box = adminCard(page, "تمرين الجمع");
-    await expect(box.getByTestId("counts")).toContainText("سلّم: 1");
-    await expect(box.getByTestId("counts")).toContainText("ما سلّمش: 1");
+    await expect(box.getByTestId("counts")).toContainText("سلّم 1 من");
     const rows = box.getByTestId("submission-row");
     await expect(rows).toHaveCount(3);
     await expect(rows.filter({ hasText: "مستبعد" })).toHaveCount(1);
 
     const mine = rows.filter({ hasText: "الحل المعدل" });
-    await mine.locator("summary").click();
+    await mine.getByTestId("student-chip").click();
     await expect(mine.getByRole("link", { name: "https://colab.research.google.com/x" })).toHaveAttribute("target", "_blank");
     await expect(mine.getByText("<script>window.__xss=1</script>")).toBeVisible();
     expect(await xss(page)).toBeUndefined();
@@ -450,7 +449,7 @@ test.describe.serial("exercises, tasks and answers", () => {
     // Wait for the reopening itself: the count below is true while it is closed too,
     // and closing the page early leaves the activity closed for the later tests.
     await expect(adminCard(adminPage, "تمرين الجمع").getByRole("button", { name: "قفل" })).toBeVisible();
-    await expect(adminCard(adminPage, "تمرين الجمع").getByTestId("counts")).toContainText("سلّم: 1");
+    await expect(adminCard(adminPage, "تمرين الجمع").getByTestId("counts")).toContainText("سلّم 1 من");
     await adminPage.close();
     await page.close();
   });
@@ -468,7 +467,7 @@ test.describe.serial("exercises, tasks and answers", () => {
     await expect(box.getByText("متأخرة شوية")).toBeVisible();
 
     const adminPage = await openAdminSession(admin);
-    await expect(adminCard(adminPage, "تاسك الأسبوع").getByTestId("counts")).toContainText("متأخر: 1");
+    await expect(adminCard(adminPage, "تاسك الأسبوع").getByTestId("counts")).toContainText("سلّم 1 من");
     const deleting = await adminPage.context().newPage();
     await deleting.goto(`/admin/courses/${courseId}`);
     const row = deleting.getByTestId("activity-row").filter({ hasText: "تاسك الأسبوع" });

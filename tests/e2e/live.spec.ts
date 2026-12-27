@@ -272,7 +272,7 @@ test.describe.serial("session page, live refresh and messages", () => {
     const exercise = adminCard(teacher, exerciseTitle);
     const rows = exercise.getByTestId("submission-row");
     await expect(rows).toHaveCount(2);
-    await rows.first().locator("summary").click();
+    await rows.first().getByTestId("student-chip").click();
     const due = adminCard(teacher, taskTitle).getByLabel("الديدلاين (بتوقيت القاهرة)");
     await due.fill("2027-01-01T23:59");
     await mark(teacher);
@@ -282,8 +282,8 @@ test.describe.serial("session page, live refresh and messages", () => {
     await card(student, exerciseTitle).getByRole("button", { name: "ابعت الإجابة" }).click();
     await expect(card(student, exerciseTitle).getByText("وصلت إجابتك")).toBeVisible();
 
-    await expect(exercise.getByTestId("counts")).toContainText("سلّم: 1", { timeout: 15_000 });
-    await expect(rows.first().locator("details")).toHaveAttribute("open", "");
+    await expect(exercise.getByTestId("counts")).toContainText("سلّم 1 من 2", { timeout: 15_000 });
+    await expect(rows.first().getByTestId("student-chip")).toHaveAttribute("aria-expanded", "true");
     await expect(due).toHaveValue("2027-01-01T23:59");
     expect(await sameDocument(teacher)).toBe(true);
     await student.close();

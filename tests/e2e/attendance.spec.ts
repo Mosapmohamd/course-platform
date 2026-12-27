@@ -329,9 +329,9 @@ test.describe.serial("attendance", () => {
     await student.goto(`/s/${sessionId}`);
     await expect(field(student)).toBeVisible();
 
-    await row(teacher, ID.s3).getByRole("button", { name: "متأخر", exact: true }).click();
+    await row(teacher, ID.s3).getByRole("radio", { name: "متأخر", exact: true }).click();
     await expect(row(teacher, ID.s3).getByTestId("attendance-status")).toHaveText("متأخر");
-    await row(teacher, ID.s3).getByRole("button", { name: "غايب", exact: true }).click();
+    await row(teacher, ID.s3).getByRole("radio", { name: "غايب", exact: true }).click();
     await expect(row(teacher, ID.s3).getByTestId("attendance-status")).toHaveText("غايب");
     await expect(row(teacher, ID.s3)).toContainText("يدوي");
     await expect(row(teacher, ID.s1)).toContainText("بالكود");
@@ -341,7 +341,7 @@ test.describe.serial("attendance", () => {
     await expect(section(student).getByTestId("attendance-record")).toContainText("غايب");
     await teacher.reload();
     await expect(row(teacher, ID.s3).getByTestId("attendance-status")).toHaveText("غايب");
-    await row(teacher, ID.s3).getByRole("button", { name: "بعذر", exact: true }).click();
+    await row(teacher, ID.s3).getByRole("radio", { name: "بعذر", exact: true }).click();
     await expect(panel(teacher).getByTestId("attendance-counts")).toContainText(
       "حاضر: 2 · متأخر: 0 · غايب: 0 · بعذر: 1 · لسه: 0"
     );
@@ -373,7 +373,7 @@ test.describe.serial("attendance", () => {
     await start(page);
     await panel(page).getByRole("button", { name: "إنهاء" }).click();
     await expect(panel(page)).toContainText("الكود خلص");
-    await row(page, ID.s1).getByRole("button", { name: "حاضر", exact: true }).click();
+    await row(page, ID.s1).getByRole("radio", { name: "حاضر", exact: true }).click();
     // Saved, not only sent: the snapshot below must not race it.
     await expect(row(page, ID.s1)).toContainText("يدوي");
     expect(ids).toHaveLength(3);
