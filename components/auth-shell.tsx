@@ -13,7 +13,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="flex flex-col items-center justify-start px-5 py-6 md:justify-center">
-        <div className="w-full max-w-100 space-y-4 [&_[data-slot=card-title]]:text-2xl [&_[data-slot=card]]:overflow-visible [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:ring-0 [&_[data-slot=card]]:[--card-spacing:--spacing(0)] [&_[data-slot=card]]:gap-4 [&_button[type=submit]]:min-h-12 [&_input]:min-h-12">
+        <div className="w-full max-w-100 space-y-4 [&_[data-slot=card-title]]:text-2xl [&_[data-slot=card]]:overflow-visible [&_[data-slot=card]]:py-0 [&_[data-slot=card]]:ring-0 [&_[data-slot=card]]:[--card-spacing:--spacing(0)] [&_[data-slot=card]]:gap-4 [&_[data-slot=card]]:max-w-full [&_button[type=submit]]:min-h-12 [&_input]:min-h-12">
           {children}
         </div>
       </main>
