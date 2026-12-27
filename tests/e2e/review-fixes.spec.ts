@@ -402,7 +402,7 @@ test.describe("choosing files and text direction", () => {
     await page.goto(`/admin/sessions/${world.sessionId}`);
     const card = page.getByTestId("session-activity").filter({ hasText: world.names.first });
     await expect(card.getByText(world.names.first, { exact: true })).toHaveAttribute("dir", "rtl");
-    const row = card.getByTestId("submission-row").filter({ hasText: "It works fine." });
+    const row = card.getByTestId("submission-row").filter({ hasText: "Student Two" });
     await row.getByTestId("student-chip").click();
     const line = (text: string) => row.getByTestId("answer-line").filter({ hasText: text });
     await expect(line("الرابط")).toHaveAttribute("dir", "rtl");

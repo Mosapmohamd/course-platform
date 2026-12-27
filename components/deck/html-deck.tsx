@@ -44,7 +44,7 @@ export function HtmlDeck({ fileUrl }: { fileUrl: string }) {
       allow="fullscreen"
       srcDoc={html}
       onLoad={(event) => focusIfPresenting(event.currentTarget)}
-      className="h-full w-full flex-1 border-0 bg-white"
+      className="h-full w-full flex-1 border-0 bg-background"
     />
   );
 }

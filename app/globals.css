@@ -11,6 +11,8 @@
   --color-live-text: var(--live-text);
   --color-live-foreground: var(--live-foreground);
   --color-done: var(--done);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
   --color-foreground: var(--foreground);
   --font-heading: "Alexandria Variable", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
@@ -52,46 +54,55 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * The only place a colour is written. app/manifest.ts and the icon files repeat
+ * two of them, because they are read without this stylesheet.
+ */
 :root {
+  /* The page is light; a phone in dark mode must not repaint its fields. */
+  color-scheme: only light;
   --background: #ffffff;
-  --foreground: #0f1428;
+  --foreground: #0b2226;
   --card: #ffffff;
-  --card-foreground: #0f1428;
+  --card-foreground: #0b2226;
   --popover: #ffffff;
-  --popover-foreground: #0f1428;
-  --primary: #1c39e6;
-  --primary-hover: #1329b0;
+  --popover-foreground: #0b2226;
+  --primary: #07565f;
+  --primary-hover: #043c44;
   --primary-foreground: #ffffff;
-  --secondary: #e9edff;
-  --secondary-foreground: #0f1428;
-  --muted: #e9edff;
-  --muted-foreground: #535b78;
-  --accent: #e9edff;
-  --accent-foreground: #0f1428;
+  --secondary: #e0f0f0;
+  --secondary-foreground: #0b2226;
+  --muted: #e0f0f0;
+  --muted-foreground: #48636a;
+  --accent: #e0f0f0;
+  --accent-foreground: #0b2226;
   --destructive: #b3141c;
-  --border: #d9def0;
-  --input: #aab3d6;
-  --ring: #1c39e6;
-  /* Coral means happening right now, green means done. Neither is decoration. */
-  --live: #ff4d3d;
-  --live-text: #c8281a;
+  --border: #c9dfe0;
+  --input: #678f91;
+  --ring: #07565f;
+  /* Orange means happening right now, green means done. Neither is decoration. */
+  --live: #ff7a2f;
+  --live-text: #a8420a;
   --live-foreground: #1a0502;
   --done: #0a7d55;
-  --chart-1: #1c39e6;
-  --chart-2: #535b78;
-  --chart-3: #1329b0;
-  --chart-4: #d9def0;
-  --chart-5: #0f1428;
+  /* Worth a second look, but nothing is happening and nothing failed. */
+  --warning: #6b5200;
+  --warning-surface: #f6f0d5;
+  --chart-1: #07565f;
+  --chart-2: #48636a;
+  --chart-3: #043c44;
+  --chart-4: #c9dfe0;
+  --chart-5: #0b2226;
   --radius: 0.625rem;
   --ease: cubic-bezier(0.22, 0.9, 0.25, 1);
   --sidebar: #ffffff;
-  --sidebar-foreground: #0f1428;
-  --sidebar-primary: #1c39e6;
+  --sidebar-foreground: #0b2226;
+  --sidebar-primary: #07565f;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e9edff;
-  --sidebar-accent-foreground: #0f1428;
-  --sidebar-border: #d9def0;
-  --sidebar-ring: #1c39e6;
+  --sidebar-accent: #e0f0f0;
+  --sidebar-accent-foreground: #0b2226;
+  --sidebar-border: #c9dfe0;
+  --sidebar-ring: #07565f;
 }
 
 @layer base {
@@ -119,13 +130,31 @@
   input:not([type="checkbox"], [type="radio"], .sr-only) {
     min-height: 44px;
   }
-  /* Coral would read as an error here, and coral means "happening now" only. */
+  /* One look for every field, whatever the phone's own theme says. */
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    background-color: var(--background);
+    color: var(--foreground);
+    caret-color: var(--primary);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+  /* The browser paints a filled field itself; only an inset shadow covers that. */
+  input:autofill {
+    -webkit-text-fill-color: var(--foreground);
+    box-shadow: inset 0 0 0 100px var(--background);
+  }
+  /* Orange would read as an error here, and orange means "happening now" only. */
   :focus-visible {
     outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
   .on-blue :focus-visible {
-    outline-color: #ffffff;
+    outline-color: var(--primary-foreground);
   }
 }
 

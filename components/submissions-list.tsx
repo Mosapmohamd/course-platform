@@ -1,6 +1,10 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
 import { LinkedText } from "@/components/linked-text";
 import { SubmittedFiles } from "@/components/preview/submitted-files";
 import { AR } from "@/lib/strings.ar";
+import { cn } from "@/lib/utils";
 
 export type StudentWork = {
   userId: string;
@@ -14,53 +18,98 @@ export type StudentWork = {
   } | null;
 };
 
-function Badge({ children, tone }: { children: string; tone: string }) {
-  return <span className={`rounded-full px-2 py-0.5 text-sm ${tone}`}>{children}</span>;
-}
-
-/** One row per student. Removed students appear only if they had submitted. */
+/**
+ * How many handed in, and one button per student that opens that answer in
+ * place. Removed students appear only if they had submitted, and are not counted.
+ */
 export function SubmissionsList({ rows }: { rows: StudentWork[] }) {
+  // By student, so a refresh of the list leaves the open answer as it was.
+  const [openUser, setOpenUser] = useState<string | null>(null);
+  const panelId = useId();
+  // Next.js keeps a page left by a link alive, but runs this.
+  useEffect(() => () => setOpenUser(null), []);
+
   const active = rows.filter((row) => !row.removed);
-  const late = active.filter((row) => row.answer?.isLate).length;
-  const onTime = active.filter((row) => row.answer && !row.answer.isLate).length;
-  const missing = active.filter((row) => !row.answer).length;
+  const handedIn = active.filter((row) => row.answer).length;
+  const t = AR.activities;
+
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">{t.noStudents}</p>;
 
   return (
     <div className="space-y-2">
-      <p data-testid="counts" className="text-sm font-medium">
-        {AR.activities.submitted}: {onTime} · {AR.activities.late}: {late} ·{" "}
-        {AR.activities.missing}: {missing}
+      <p data-testid="counts" className="font-medium">
+        {t.submitted} {handedIn} {t.of} {active.length}
       </p>
-      {rows.length === 0 && (
-        <p className="text-sm text-muted-foreground">{AR.activities.noStudents}</p>
-      )}
-      <ul className="space-y-1.5">
-        {rows.map((row) => (
-          <li key={row.userId} data-testid="submission-row" className="rounded-xl border">
-            <details>
-              <summary className="flex cursor-pointer flex-wrap items-center gap-2 p-2 text-sm">
-                <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
-                {!row.answer ? (
-                  <Badge tone="bg-muted text-muted-foreground">{AR.activities.missing}</Badge>
-                ) : row.answer.isLate ? (
-                  <Badge tone="bg-amber-100 text-amber-800">{AR.activities.late}</Badge>
-                ) : (
-                  <Badge tone="bg-green-100 text-green-800">{AR.activities.submitted}</Badge>
+      <div
+        data-testid="submitted-bar"
+        role="progressbar"
+        aria-label={t.submitted}
+        aria-valuemin={0}
+        aria-valuenow={handedIn}
+        aria-valuemax={active.length}
+        className="h-3 overflow-hidden rounded-full bg-muted"
+      >
+        <div
+          className="h-full origin-right bg-primary transition-transform duration-500"
+          style={{ transform: `scaleX(${active.length ? handedIn / active.length : 0})` }}
+        />
+      </div>
+      <ul className="flex flex-wrap gap-2 pt-1">
+        {rows.map((row) => {
+          const open = openUser === row.userId;
+          const state = !row.answer ? "missing" : row.answer.isLate ? "late" : "submitted";
+          return (
+            <li key={row.userId} data-testid="submission-row" className="contents">
+              <button
+                type="button"
+                data-testid="student-chip"
+                data-state={state}
+                aria-expanded={open}
+                aria-controls={open ? panelId : undefined}
+                onClick={() => setOpenUser(open ? null : row.userId)}
+                className={cn(
+                  "flex min-h-11 max-w-full items-center gap-1.5 rounded-full border-2 border-input bg-background px-3 text-right text-sm hover:bg-muted",
+                  state === "missing" && "border-dashed text-muted-foreground",
+                  open && "border-primary bg-muted"
                 )}
-                {row.removed && (
-                  <Badge tone="bg-destructive/10 text-destructive">{AR.activities.removed}</Badge>
-                )}
-              </summary>
-              {row.answer && (
-                <div className="space-y-2 border-t p-2">
-                  <p className="text-sm text-muted-foreground">{row.answer.submittedAt}</p>
-                  {row.answer.body && <LinkedText text={row.answer.body} />}
-                  <SubmittedFiles files={row.answer.files} studentName={row.name} />
+              >
+                {/* The place for the tick is kept, so an answer arriving does not move the others. */}
+                <span className="flex size-4 shrink-0 items-center justify-center text-done">
+                  {row.answer && (
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m5 12.500 4.500 4.500L19 7.500" />
+                    </svg>
+                  )}
+                </span>
+                {state === "submitted" && <span className="sr-only">{t.submitted}</span>}{" "}
+                <bdi className="min-w-0 [overflow-wrap:anywhere]">{row.name}</bdi>{" "}
+                {state === "late" && <span className="font-semibold text-warning">{t.late}</span>}
+                {state === "missing" && <span className="sr-only">{t.missing}</span>}{" "}
+                {row.removed && <span className="text-destructive">{t.removed}</span>}
+              </button>
+              {open && (
+                // After every chip, on a line of its own.
+                <div id={panelId} data-testid="student-answer" className="order-1 w-full min-w-0 basis-full space-y-2 rounded-xl border p-3">
+                  <p className="font-medium">
+                    <bdi className="[overflow-wrap:anywhere]">{row.name}</bdi>
+                  </p>
+                  {row.answer ? (
+                    <>
+                      <p className="text-sm text-muted-foreground">
+                        {row.answer.submittedAt}
+                        {row.answer.isLate && ` · ${t.late}`}
+                      </p>
+                      {row.answer.body && <LinkedText text={row.answer.body} />}
+                      <SubmittedFiles key={row.userId} files={row.answer.files} studentName={row.name} />
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">{t.missing}</p>
+                  )}
                 </div>
               )}
-            </details>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

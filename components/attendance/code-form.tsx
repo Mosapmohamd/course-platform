@@ -91,7 +91,7 @@ export function CodeForm({
           <span
             aria-hidden="true"
             className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-full bg-done text-white",
+              "flex size-10 shrink-0 items-center justify-center rounded-full bg-done text-primary-foreground",
               // Only when it has just been recorded, not on every visit.
               sent && "animate-[pop_0.35s_var(--ease)]"
             )}

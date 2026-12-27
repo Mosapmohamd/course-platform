@@ -1,7 +1,10 @@
-import { PageHeader } from "@/components/page-header";
+import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth-shell";
 import { Suspense } from "react";
 import { JoinForm } from "./join-form";
 import { AR } from "@/lib/strings.ar";
+
+export const metadata: Metadata = { title: AR.titles.join };
 
 async function JoinContent({
   params,
@@ -18,17 +21,14 @@ export default function JoinPage({
   params: Promise<{ code: string }>;
 }) {
   return (
-    <>
-      <PageHeader />
-      <main className="flex flex-1 items-center justify-center px-4 py-8">
-        <Suspense
-          fallback={
-            <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
-          }
-        >
-          <JoinContent params={params} />
-        </Suspense>
-      </main>
-    </>
+    <AuthShell>
+      <Suspense
+        fallback={
+          <p className="text-sm text-muted-foreground">{AR.app.loading}</p>
+        }
+      >
+        <JoinContent params={params} />
+      </Suspense>
+    </AuthShell>
   );
 }

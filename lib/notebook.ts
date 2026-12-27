@@ -13,6 +13,23 @@ export type NotebookCell =
 const MAX_OUTPUTS = 50;
 const COLOUR_CODES = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const DIV_LINE = /^\s*(<div(\s[^<>]*)?>|<\/div\s*>)\s*$/i;
+const FENCE = /^\s*(`{3,}|~{3,})/;
+
+/** Notebooks wrap Arabic text in a div; as markdown the two tags would show as text. */
+function withoutDivLines(source: string): string {
+  let fence = "";
+  return source
+    .split("\n")
+    .filter((line) => {
+      const mark = line.match(FENCE)?.[1];
+      if (mark && !fence) fence = mark;
+      else if (mark?.startsWith(fence)) fence = "";
+      else if (!fence) return !DIV_LINE.test(line);
+      return true;
+    })
+    .join("\n");
+}
 
 type Json = Record<string, unknown>;
 
@@ -91,7 +108,7 @@ export function readNotebook(json: string): { cells: NotebookCell[]; partial: bo
       break;
     }
     const source = joined(cell.source ?? cell.input);
-    if (cell.cell_type === "markdown") cells.push({ type: "markdown", source: take(source) });
+    if (cell.cell_type === "markdown") cells.push({ type: "markdown", source: take(withoutDivLines(source)) });
     else if (cell.cell_type === "heading") {
       const level = typeof cell.level === "number" ? Math.min(6, Math.max(1, Math.trunc(cell.level) || 1)) : 1;
       cells.push({ type: "markdown", source: take(`${"#".repeat(level)} ${source}`) });

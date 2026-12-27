@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Countdown } from "@/components/countdown";
@@ -13,6 +14,8 @@ import { AR, countLabel } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 import { formatCairo, formatCairoClock } from "@/lib/time";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: AR.titles.courses };
 
 type SessionRow = {
   id: string;
@@ -89,7 +92,7 @@ async function OpenTasks({ userId }: { userId: string }) {
                 </span>
               )}
               {row.due_at && Date.parse(row.due_at) < now && (
-                <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-sm text-amber-900">
+                <span className="ms-2 rounded-full bg-warning-surface px-2 py-0.5 text-sm text-warning">
                   {AR.activities.late}
                 </span>
               )}

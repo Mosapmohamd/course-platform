@@ -355,7 +355,7 @@ test.describe.serial("exercises, tasks and answers", () => {
     await expect(rows).toHaveCount(3);
     await expect(rows.filter({ hasText: "مستبعد" })).toHaveCount(1);
 
-    const mine = rows.filter({ hasText: "الحل المعدل" });
+    const mine = rows.filter({ hasText: "Student One" });
     await mine.getByTestId("student-chip").click();
     await expect(mine.getByRole("link", { name: "https://colab.research.google.com/x" })).toHaveAttribute("target", "_blank");
     await expect(mine.getByText("<script>window.__xss=1</script>")).toBeVisible();

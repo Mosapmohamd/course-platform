@@ -153,8 +153,8 @@ function StateNode({ number, state }: { number: number; state: SessionState | "u
       aria-hidden="true"
       data-state={state}
       className={cn(
-        "relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border-4 bg-white font-heading font-bold",
-        state === "finished" && "border-primary bg-primary text-white animate-[pop_0.3s_var(--ease)]",
+        "relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border-4 bg-background font-heading font-bold",
+        state === "finished" && "border-primary bg-primary text-primary-foreground animate-[pop_0.3s_var(--ease)]",
         state === "running" && "border-live text-live-text",
         state === "upcoming" && "border-primary text-primary",
         state === "unscheduled" && "border-border text-muted-foreground"
@@ -437,7 +437,7 @@ export function LessonsManager({
                                 value={editingTitle}
                                 onChange={(e) => setEditingTitle(e.target.value)}
                                 disabled={isPending}
-                                className="min-w-0 flex-1 bg-white"
+                                className="min-w-0 flex-1 bg-background"
                               />
                               <Button type="button" disabled={isPending} onClick={() => handleRename(lesson)}>
                                 {AR.admin.saveLessonSubmit}

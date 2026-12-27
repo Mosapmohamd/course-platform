@@ -193,7 +193,7 @@ function AddForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border bg-white p-3">
+    <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border bg-background p-3">
       <ErrorAlert error={fileError ?? error} />
       {kind === "file" ? (
         <div className="space-y-1.5">
@@ -211,7 +211,7 @@ function AddForm({
             }}
           />
           {file && !fileError && isLargeFile(file.size) && (
-            <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
+            <p className="text-sm text-warning">{AR.materials.largeFile}</p>
           )}
         </div>
       ) : (
@@ -337,12 +337,12 @@ function MaterialRow({
     <li data-testid="material-row" className="min-w-0 border-t border-input py-2">
       <ErrorAlert error={fileError ?? error} />
 
-      {/* The closed row is this one line. */}
-      <div className="flex min-w-0 items-center gap-2 py-1">
+      {/* One line, but on a phone the title has a line of its own. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2 py-1 sm:flex-nowrap">
         <KindBadge fileName={material.url !== null ? null : material.fileName} />
         <p
           dir={textDirection(material.title)}
-          className="min-w-0 flex-1 text-right font-semibold text-foreground [overflow-wrap:anywhere]"
+          className="min-w-0 flex-1 basis-[calc(100%-4rem)] text-right font-semibold text-foreground [overflow-wrap:anywhere] sm:basis-0"
         >
           {material.title}
         </p>
@@ -364,7 +364,7 @@ function MaterialRow({
           {material.fileName ?? material.url}
         </p>
         {material.size !== null && isLargeFile(material.size) && (
-          <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
+          <p className="text-sm text-warning">{AR.materials.largeFile}</p>
         )}
 
         {mode === "rename" && (
@@ -375,7 +375,7 @@ function MaterialRow({
               value={title}
               disabled={isPending}
               onChange={(e) => setTitle(e.target.value)}
-              className="min-w-0 flex-1 bg-white"
+              className="min-w-0 flex-1 bg-background"
             />
             <Button type="button" size="sm" disabled={isPending} onClick={() => save({ title })}>
               {AR.materials.saveTitle}
@@ -397,7 +397,7 @@ function MaterialRow({
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           {file && !fileError && isLargeFile(file.size) && (
-            <p className="text-sm text-amber-800">{AR.materials.largeFile}</p>
+            <p className="text-sm text-warning">{AR.materials.largeFile}</p>
           )}
           <div className="flex gap-2">
             <Button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { endAttendance, setAttendance, startAttendance } from "@/lib/actions/attendance";
 import { formatLeft, OPEN_FOR_MS, STATUSES, type RosterRow, type Status } from "@/lib/attendance";
@@ -66,18 +66,23 @@ export function AttendanceAdmin({
         {t.lateAfter} {lateAt}
       </p>
       {late && (
-        <p data-testid="late-warning" className="text-sm font-medium text-amber-800">
+        <p data-testid="late-warning" className="text-sm font-medium text-warning">
           {t.lateNow}
         </p>
       )}
       <CodeControls sessionId={sessionId} latest={latest} />
-      <p data-testid="attendance-counts" className="text-sm font-medium">
-        {([...STATUSES, "none"] as const).map((s) => `${t.statuses[s]}: ${counts[s]}`).join(" · ")}
+      <p data-testid="attendance-counts" className="flex flex-wrap gap-x-4">
+        {([...STATUSES, "none"] as const).map((s, index) => (
+          <span key={s}>
+            {index > 0 && <span className="sr-only"> · </span>}
+            {t.statuses[s]}: <b className="font-heading text-lg">{counts[s]}</b>
+          </span>
+        ))}
       </p>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{AR.activities.noStudents}</p>
       ) : (
-        <ul className="divide-y rounded-2xl border">
+        <ul className="divide-y border-y">
           {rows.map((row) => (
             <Row key={row.userId} sessionId={sessionId} row={row} />
           ))}
@@ -122,47 +127,45 @@ function CodeControls({
 
   return (
     <div className="space-y-2">
-      {latest && !open && <p className="text-sm font-medium">{t.expired}</p>}
-      {open && (
-        <div className="flex flex-wrap items-baseline gap-3">
-          <span dir="ltr" data-testid="attendance-code" className="font-heading text-4xl font-bold tracking-widest text-primary">
-            {latest.code}
-          </span>
-          <span dir="ltr" data-testid="attendance-left" className="text-lg tabular-nums">
-            {formatLeft(left)}
-          </span>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={pending} onClick={() => run(() => startAttendance(sessionId))}>
-          {latest ? t.restart : t.start}
-        </Button>
+      <div className="on-blue space-y-3 rounded-2xl bg-primary p-5 text-center text-primary-foreground">
+        {latest && !open && <p className="font-medium">{t.expired}</p>}
         {open && (
-          <>
-            <Button type="button" size="sm" variant="outline" onClick={() => setShowing(true)}>
+          <div>
+            <span dir="ltr" data-testid="attendance-code" className="block font-heading text-[clamp(2.1rem,6vw,2.9rem)] font-bold tracking-widest">
+              {latest.code}
+            </span>
+            <span dir="ltr" data-testid="attendance-left" className="text-lg tabular-nums">
+              {formatLeft(left)}
+            </span>
+          </div>
+        )}
+        <div className="flex flex-wrap justify-center gap-2">
+          {open && (
+            <Button type="button" variant="white" onClick={() => setShowing(true)}>
               {t.show}
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => copy(latest.code)}>
-              {t.copy}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() => run(() => endAttendance(sessionId))}
-            >
-              {t.end}
-            </Button>
-          </>
+          )}
+          <Button type="button" variant={open ? "deep" : "white"} disabled={pending} onClick={() => run(() => startAttendance(sessionId))}>
+            {latest ? t.restart : t.start}
+          </Button>
+          {open && (
+            <>
+              <Button type="button" variant="deep" onClick={() => copy(latest.code)}>
+                {t.copy}
+              </Button>
+              <Button type="button" variant="deep" disabled={pending} onClick={() => run(() => endAttendance(sessionId))}>
+                {t.end}
+              </Button>
+            </>
+          )}
+        </div>
+        {copied === "copied" && (
+          <p role="status" className="text-sm">
+            {AR.admin.copied}
+          </p>
         )}
+        {copied === "refused" && <p className="text-sm">{AR.messages.copyManually}</p>}
       </div>
-      {copied === "copied" && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {AR.admin.copied}
-        </p>
-      )}
-      {copied === "refused" && <p className="text-sm">{AR.messages.copyManually}</p>}
       {message}
       {showing && latest && (
         <CodeScreen code={latest.code} left={left} onClose={() => setShowing(false)} />
@@ -199,7 +202,7 @@ function CodeScreen({ code, left, onClose }: { code: string; left: number; onClo
     <div
       ref={screen}
       data-testid="code-screen"
-      className="on-blue fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-primary px-4 text-white"
+      className="on-blue fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-primary px-4 text-primary-foreground"
     >
       {/* Spans with nothing between them: the code still reads and copies as one number. */}
       <p dir="ltr" className="font-heading leading-none font-extrabold" style={{ fontSize: "min(17vw, 36vh)" }}>
@@ -214,7 +217,7 @@ function CodeScreen({ code, left, onClose }: { code: string; left: number; onClo
       </p>
       <div aria-hidden="true" className="h-3 w-[min(70vw,620px)] overflow-hidden rounded-full bg-primary-hover">
         <div
-          className="h-full origin-right bg-white transition-transform duration-1000 ease-linear"
+          className="h-full origin-right bg-primary-foreground transition-transform duration-1000 ease-linear"
           style={{ transform: `scaleX(${Math.max(0, Math.min(1, left / OPEN_FOR_MS))})` }}
         />
       </div>
@@ -227,37 +230,73 @@ function CodeScreen({ code, left, onClose }: { code: string; left: number; onClo
 
 function Row({ sessionId, row }: { sessionId: string; row: RosterRow }) {
   const t = AR.attendance;
-  const { run, pending, message } = useAction();
+  // Shown at once, and put back by React if the save does not change the row.
+  const [shown, setShown] = useOptimistic(row.status);
+  const [, startTransition] = useTransition();
+  const [error, setError] = useState<ErrorCode | null>(null);
+  useEffect(() => () => setError(null), []);
+
+  // Not locked while saving: a disabled control loses the focus, and Next.js
+  // sends one page's actions one after another, so the last choice wins.
+  function choose(status: Status) {
+    setError(null);
+    startTransition(async () => {
+      setShown(status);
+      try {
+        const result = await setAttendance(sessionId, row.userId, status);
+        if (!result.ok) setError(result.error);
+      } catch {
+        setError("unexpected");
+      }
+    });
+  }
+
   return (
-    <li data-testid="attendance-row" className="min-w-0 space-y-2 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span dir={textDirection(row.name)} className="text-right min-w-0 break-words text-sm font-medium">
+    <li data-testid="attendance-row" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+      <div className="min-w-0 flex-1 basis-32 text-sm leading-5 max-[420px]:basis-full">
+        <p dir={textDirection(row.name)} className="text-right font-medium [overflow-wrap:anywhere]">
           {row.name}
-        </span>
-        <span className="text-sm">
-          <span data-testid="attendance-status">{t.statuses[row.status ?? "none"]}</span>
-          {row.source && <span className="text-sm text-muted-foreground"> · {t.sources[row.source]}</span>}
-          {row.removed && <span className="text-sm text-muted-foreground"> · {AR.activities.removed}</span>}
-        </span>
+        </p>
+        <p className="text-muted-foreground empty:hidden">
+          {/* The control already shows the state; the words are for "not yet" and the removed. */}
+          <span data-testid="attendance-status" className={row.status && !row.removed ? "sr-only" : undefined}>
+            {t.statuses[row.status ?? "none"]}
+          </span>
+          {row.source && <span> {t.sources[row.source]}</span>}
+          {row.removed && <span> · {AR.activities.removed}</span>}
+        </p>
       </div>
       {!row.removed && (
-        <div className="flex flex-wrap gap-1.5">
+        <div
+          role="radiogroup"
+          aria-label={`${t.groupLabel} ${row.name}`}
+          className="flex overflow-hidden rounded-[10px] border-2 border-input max-[420px]:w-full"
+        >
           {STATUSES.map((status) => (
-            <Button
+            <label
               key={status}
-              type="button"
-              size="sm"
-              variant={row.status === status ? "default" : "outline"}
-              aria-pressed={row.status === status}
-              disabled={pending}
-              onClick={() => run(() => setAttendance(sessionId, row.userId, status))}
+              className="relative flex min-h-11 min-w-12 flex-1 items-center justify-center border-input px-2 text-sm not-first:border-s has-checked:bg-primary has-checked:font-bold has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-ring has-checked:has-focus-visible:outline-primary-foreground"
             >
+              <input
+                type="radio"
+                name={`attendance-${sessionId}-${row.userId}`}
+                value={status}
+                checked={shown === status}
+                // On click, so choosing the state a student already has still records it as manual.
+                onClick={() => choose(status)}
+                onChange={() => {}}
+                className="absolute inset-0 m-0 cursor-pointer appearance-none opacity-0"
+              />
               {t.statuses[status]}
-            </Button>
+            </label>
           ))}
         </div>
       )}
-      {message}
+      {error && (
+        <p role="alert" className="w-full text-sm text-destructive">
+          {t.saveFailed} {error !== "unexpected" && AR.errors[error]}
+        </p>
+      )}
     </li>
   );
 }

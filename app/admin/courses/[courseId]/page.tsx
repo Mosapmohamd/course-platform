@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -20,6 +21,8 @@ import {
 } from "./course-editor";
 import type { ActivityItem } from "./lesson-activities";
 import type { MaterialItem } from "./lesson-materials";
+
+export const metadata: Metadata = { title: AR.titles.course };
 
 export const instant = false;
 

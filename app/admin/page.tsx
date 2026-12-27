@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageBody, PageHeader } from "@/components/page-header";
@@ -14,6 +15,8 @@ import { requireAdmin } from "@/lib/auth";
 import { AR } from "@/lib/strings.ar";
 import { createClient } from "@/lib/supabase/server";
 import { CreateCourseForm, InlineAddCohortForm } from "./admin-home-forms";
+
+export const metadata: Metadata = { title: AR.titles.admin };
 
 export const instant = false;
 
