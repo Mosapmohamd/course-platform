@@ -238,7 +238,8 @@ test.describe.serial("the brand, the fields and the session control page", () =>
     async function check(field: Locator) {
       await expect(field).toBeVisible();
       await expect.poll(() => paint(field)).toMatchObject(light);
-      expect(await field.evaluate((e) => getComputedStyle(e).colorScheme)).toBe("only light");
+      // The browser may give the two words back in either order.
+      expect(await field.evaluate((e) => getComputedStyle(e).colorScheme)).toMatch(/^(only light|light only)$/);
     }
 
     const page = await context.newPage();
